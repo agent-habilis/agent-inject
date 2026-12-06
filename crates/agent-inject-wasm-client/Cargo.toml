@@ -18,10 +18,10 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 agent-inject-proto = { path = "../agent-inject-proto" }
 # Portable half only: `host` pulls in signals, sockets and the filesystem,
-# none of which exist in a tab. The paths must match the root
+# none of which exist in a tab. The tag must match the root
 # workspace's.
-habilis-network = { path = "../../../../habilis-network/main/crates/habilis-network", default-features = false }
-habilis-network-iroh-webrtc-transport = { path = "../../../../habilis-network/main/crates/habilis-network-iroh-webrtc-transport", features = ["web"] }
+habilis-network = { git = "https://github.com/agent-habilis/habilis-network", tag = "v0.6.1", default-features = false }
+habilis-network-iroh-webrtc-transport = { git = "https://github.com/agent-habilis/habilis-network", tag = "v0.6.1", features = ["web"] }
 # NOTE: no iroh entries -- taken from `habilis_network::iroh`.
 anyhow = "1"
 serde_json = "1"

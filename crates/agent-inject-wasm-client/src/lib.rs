@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use agent_inject_proto::lookup::RelayChoice;
 use agent_inject_proto::{
-    InjectTicket, SECRET_LEN, TRANSPORT, UPLOAD_ALPN, UPLOAD_ID_LEN, WEBRTC_SIGNAL_ALPN,
+    InjectTicket, SECRET_LEN, Transport, UPLOAD_ALPN, UPLOAD_ID_LEN, WEBRTC_SIGNAL_ALPN,
 };
 use habilis_network::iroh::endpoint::{Connection, presets};
 use habilis_network::iroh::{
@@ -56,7 +56,7 @@ impl InjectClient {
     }
 
     /// Dial the receiver named by `ticket`: over a WebRTC data channel, or
-    /// over the relay when that fails (see [`TRANSPORT`]).
+    /// over the relay when that fails (see [`transport`](agent_inject_proto::transport)).
     ///
     /// The page's debugging overrides can only narrow that policy: `webrtc`
     /// and `relay` switch a path off, and `relay_urls` names the relays to
@@ -73,9 +73,10 @@ impl InjectClient {
     ) -> Result<InjectClient, JsValue> {
         console_error_panic_hook::set_once();
         let ticket = InjectTicket::decode(&ticket).map_err(|error| err("decode ticket", &error))?;
+        let policy = agent_inject_proto::transport();
         let paths = Paths {
-            webrtc: TRANSPORT.webrtc && webrtc.unwrap_or(true),
-            relay: TRANSPORT.relay_transport && relay.unwrap_or(true),
+            webrtc: policy.allows(Transport::WebRtc) && webrtc.unwrap_or(true),
+            relay: policy.allows(Transport::Relay) && relay.unwrap_or(true),
         };
         if !paths.webrtc && !paths.relay {
             return Err(JsValue::from_str(
@@ -147,7 +148,7 @@ impl InjectClient {
     }
 }
 
-/// Bind the two endpoints, then connect on the first path [`TRANSPORT`]
+/// Bind the two endpoints, then connect on the first path [`transport`](agent_inject_proto::transport)
 /// allows that works: the data channel, then the relay.
 ///
 /// **Two** endpoints on one key, and the split is what puts bytes on the data
@@ -436,7 +437,7 @@ fn relay_mode(choice: &RelayChoice) -> RelayMode {
 }
 
 fn pinned_ladder() -> Vec<habilis_network::iroh::RelayUrl> {
-    habilis_network::net::relay_ladder(&habilis_network::protocol::RelayChoice::Pinned)
+    habilis_network::net::relay_ladder(&habilis_network::protocol::RelayChoice::Pinned).collect()
 }
 
 fn err(context: &str, error: &impl std::fmt::Display) -> JsValue {
@@ -459,7 +460,7 @@ mod tests {
         let ladder = pinned_ladder();
         assert_eq!(
             ladder.first().and_then(|url| url.host_str()),
-            Some("relay.agent-habilis.com")
+            Some("nyc-relay1.agent-habilis.com")
         );
         let mut offered = relay_mode(&RelayChoice::Pinned)
             .relay_map()

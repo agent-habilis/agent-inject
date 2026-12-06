@@ -24,7 +24,7 @@
 //! then calls [`RequestHeader::decode`] on the whole header.
 
 use anyhow::{Context, Result, bail};
-use habilis_network_protocol::TransportPolicy;
+use habilis_network_protocol::meshes::TransportPolicy;
 
 /// The upload protocol.
 pub const UPLOAD_ALPN: &[u8] = b"agent-inject/upload/1";
@@ -35,16 +35,18 @@ pub const WEBRTC_SIGNAL_ALPN: &[u8] = b"agent-inject/webrtc-signal/1";
 
 /// What may carry upload bytes, in habilis-network's terms. A WebRTC data channel
 /// first; when ICE cannot open one (a phone behind carrier NAT), the relay.
-/// No UDP: the sender is a browser, which has none. How the two ends find
-/// each other is the relay lookup the ticket names.
-pub const TRANSPORT: TransportPolicy = TransportPolicy {
-    udp: false,
-    webrtc: true,
-    relay_transport: true,
-};
-
-// Pinned at compile time: a change to the policy must be deliberate.
-const _: () = assert!(TRANSPORT.webrtc && TRANSPORT.relay_transport && !TRANSPORT.udp);
+/// No UDP: the sender is a browser, which has none. No multihop or gossip:
+/// the upload is one point-to-point stream. How the two ends find each other
+/// is the relay lookup the ticket names.
+#[must_use]
+pub fn transport() -> TransportPolicy {
+    TransportPolicy::default()
+        .udp(false)
+        .webrtc(true)
+        .multihop(false)
+        .gossip(false)
+        .relay_transport(true)
+}
 
 /// Bearer secret carried by the ticket and presented on every upload.
 pub const SECRET_LEN: usize = 32;
@@ -295,6 +297,19 @@ impl Response {
 
 #[cfg(test)]
 mod tests {
+    use habilis_network_protocol::meshes::Transport;
+
+    /// Pinned: a change to the policy must be deliberate.
+    #[test]
+    fn transport_is_webrtc_then_relay_only() {
+        let policy = super::transport();
+        assert!(policy.allows(Transport::WebRtc));
+        assert!(policy.allows(Transport::Relay));
+        assert!(!policy.allows(Transport::Udp));
+        assert!(!policy.allows(Transport::Multihop));
+        assert!(!policy.allows(Transport::Gossip));
+    }
+
     use super::{
         MAX_MESSAGE_BYTES, MAX_NAME_BYTES, OP_DONE, OP_PREFIX_LEN, OP_UPLOAD, Op,
         REQUEST_PREFIX_LEN, RequestHeader, Response, Status, UPLOAD_ALPN, WEBRTC_SIGNAL_ALPN,

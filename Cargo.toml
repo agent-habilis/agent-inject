@@ -13,11 +13,11 @@ edition = "2024"
 rust-version = "1.93"
 
 [workspace.dependencies]
-# Path dependency on the sibling habilis-network checkout, until it is pushed
-# and this can pin a git rev.
-habilis-network = { path = "../../habilis-network/main/crates/habilis-network", default-features = false }
-habilis-network-protocol = { path = "../../habilis-network/main/crates/habilis-network-protocol", default-features = false }
-habilis-network-iroh-webrtc-transport = { path = "../../habilis-network/main/crates/habilis-network-iroh-webrtc-transport" }
+# Pinned to a habilis-network release tag. Bump all three together, and the
+# matching entries in crates/agent-inject-wasm-client/Cargo.toml.
+habilis-network = { git = "https://github.com/agent-habilis/habilis-network", tag = "v0.6.1", default-features = false }
+habilis-network-protocol = { git = "https://github.com/agent-habilis/habilis-network", tag = "v0.6.1", default-features = false }
+habilis-network-iroh-webrtc-transport = { git = "https://github.com/agent-habilis/habilis-network", tag = "v0.6.1" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "io-util", "fs", "signal", "net", "process"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

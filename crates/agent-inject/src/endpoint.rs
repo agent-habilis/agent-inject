@@ -60,7 +60,7 @@ fn relay_mode(choice: &RelayChoice) -> RelayMode {
 /// same rungs; two copies that drifted would put the peers on different
 /// relays with nothing to say why they never met.
 pub(crate) fn pinned_ladder() -> Vec<habilis_network::iroh::RelayUrl> {
-    habilis_network::net::relay_ladder(&habilis_network::protocol::RelayChoice::Pinned)
+    habilis_network::net::relay_ladder(&habilis_network::protocol::RelayChoice::Pinned).collect()
 }
 
 /// Best-effort wait (≤5s) for the endpoint to reach its home relay, so the
@@ -111,7 +111,7 @@ mod tests {
         let ladder = pinned_ladder();
         assert_eq!(
             ladder.first().and_then(|url| url.host_str()),
-            Some("relay.agent-habilis.com")
+            Some("nyc-relay1.agent-habilis.com")
         );
         let mut offered = relay_mode(&RelayChoice::Pinned)
             .relay_map()
