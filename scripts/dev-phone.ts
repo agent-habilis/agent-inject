@@ -1,5 +1,5 @@
 /**
- * `bun run dev:phone [dir]`: the whole flow, reachable from a phone on your
+ * `bun run dev:phone [dir] [agent-inject flags]`: the whole flow, reachable from a phone on your
  * tailnet.
  *
  * 1. Checks that Tailscale runs and the tailnet has HTTPS certificates.
@@ -158,8 +158,9 @@ async function waitForDevServer(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  // No dir: agent-inject picks its own session folder.
-  const dirArg = process.argv.slice(2, 3)
+  // Passed through to agent-inject as they are: the dir (none: it picks its
+  // own session folder) and any flag, for example `--transport relay`.
+  const sessionArgs = process.argv.slice(2)
   const tailscale = await tailscaleBinary()
 
   const status = parseStatus(await $`${tailscale} status --json`.nothrow().quiet().json().catch(() => null))
@@ -210,7 +211,7 @@ async function main(): Promise<void> {
   published = true
   console.log(`dev:phone: web app at ${origin}/app (tailnet only)`)
 
-  session = Bun.spawn(['cargo', 'run', '-q', '-p', 'agent-inject', '--', ...dirArg], {
+  session = Bun.spawn(['cargo', 'run', '-q', '-p', 'agent-inject', '--', ...sessionArgs], {
     cwd: REPO_ROOT,
     env: { ...process.env, AGENT_INJECT_WEB_ORIGIN: origin },
     stdio: ['inherit', 'inherit', 'inherit'],

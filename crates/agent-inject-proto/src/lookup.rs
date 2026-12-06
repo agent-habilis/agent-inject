@@ -36,9 +36,9 @@ pub struct LookupOpts {
 
 /// Wire ceiling on a custom relay ladder, so a forged id can't blow up
 /// allocation. Far above any real ladder.
-const MAX_RELAY_LADDER: usize = 16;
+pub const MAX_RELAY_LADDER: usize = 16;
 /// Wire ceiling on a single relay URL's byte length.
-const MAX_RELAY_URL_BYTES: usize = 512;
+pub const MAX_RELAY_URL_BYTES: usize = 512;
 
 impl LookupOpts {
     /// Loopback-only: no address-lookups, no relay.

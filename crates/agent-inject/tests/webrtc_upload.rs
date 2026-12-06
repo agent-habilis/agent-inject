@@ -8,7 +8,7 @@
 //! selected one.
 
 use agent_inject::test_support::{
-    ServeOpts, dial_webrtc, ensure_webrtc_selected, serve_with, upload, webrtc_only_addr,
+    Paths, ServeOpts, dial_webrtc, ensure_webrtc_selected, serve_with, upload, webrtc_only_addr,
 };
 use agent_inject_proto::lookup::LookupOpts;
 use agent_inject_proto::{Accept, RequestHeader, Status, UPLOAD_ALPN};
@@ -54,6 +54,7 @@ async fn upload_rides_the_webrtc_data_channel() {
         lookups: LookupOpts::loopback(),
         accept: Accept::Any,
         ice: ice(),
+        paths: Paths::Both,
     })
     .await
     .expect("serve");

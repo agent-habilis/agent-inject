@@ -4,20 +4,27 @@
 use std::path::Path;
 use std::time::Duration;
 
-use agent_inject::test_support::{ServeOpts, Session, finish, loopback_sender, serve_with, upload};
+use agent_inject::test_support::{
+    Paths, ServeOpts, Session, finish, loopback_sender, serve_with, upload,
+};
 use agent_inject_proto::lookup::LookupOpts;
-use agent_inject_proto::{Accept, RequestHeader, Status, UPLOAD_ALPN};
+use agent_inject_proto::{Accept, RequestHeader, Status, UPLOAD_ALPN, WEBRTC_SIGNAL_ALPN};
 use habilis_network::iroh::Endpoint;
 use habilis_network::iroh::endpoint::Connection;
 use habilis_network_iroh_webrtc_transport::IceConfig;
 use sha2::{Digest, Sha256};
 
 async fn session(dir: &Path) -> Session {
+    session_with(dir, Paths::Both).await
+}
+
+async fn session_with(dir: &Path, paths: Paths) -> Session {
     serve_with(ServeOpts {
         dir: dir.to_owned(),
         lookups: LookupOpts::loopback(),
         accept: Accept::Any,
         ice: IceConfig::host_only(),
+        paths,
     })
     .await
     .expect("serve")
@@ -202,5 +209,38 @@ async fn done_signal_finishes_the_session() {
         session.saved.recv().await.unwrap().file_name().unwrap(),
         "b.txt"
     );
+    session.shutdown().await;
+}
+
+#[tokio::test]
+async fn webrtc_off_does_not_serve_the_signalling_protocol() {
+    let dir = tempfile::tempdir().unwrap();
+    let session = session_with(dir.path(), Paths::RelayOnly).await;
+    let endpoint = loopback_sender().await.unwrap();
+    let signal = endpoint
+        .connect(session.ticket.addr.clone(), WEBRTC_SIGNAL_ALPN)
+        .await;
+    assert!(signal.is_err(), "the signalling protocol is still served");
+
+    // Uploads still work on the paths that are left.
+    let (_endpoint, conn) = connect(&session).await;
+    let response = upload(&conn, &header(&session, "a.txt", 1, 3), b"abc")
+        .await
+        .unwrap();
+    assert_eq!(response.status, Status::Ok);
+    session.shutdown().await;
+}
+
+/// Relay off refuses only a connection that rides the relay alone; a direct
+/// path, like this one over 127.0.0.1, still carries uploads.
+#[tokio::test]
+async fn relay_off_still_takes_a_direct_path() {
+    let dir = tempfile::tempdir().unwrap();
+    let session = session_with(dir.path(), Paths::WebRtcOnly).await;
+    let (_endpoint, conn) = connect(&session).await;
+    let response = upload(&conn, &header(&session, "a.txt", 1, 3), b"abc")
+        .await
+        .unwrap();
+    assert_eq!(response.status, Status::Ok);
     session.shutdown().await;
 }

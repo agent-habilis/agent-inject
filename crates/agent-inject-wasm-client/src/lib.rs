@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use agent_inject_proto::lookup::RelayChoice;
 use agent_inject_proto::{
-    InjectTicket, SECRET_LEN, Transport, UPLOAD_ALPN, UPLOAD_ID_LEN, WEBRTC_SIGNAL_ALPN,
+    InjectTicket, Paths, SECRET_LEN, UPLOAD_ALPN, UPLOAD_ID_LEN, WEBRTC_SIGNAL_ALPN,
 };
 use habilis_network::iroh::endpoint::{Connection, presets};
 use habilis_network::iroh::{
@@ -73,16 +73,8 @@ impl InjectClient {
     ) -> Result<InjectClient, JsValue> {
         console_error_panic_hook::set_once();
         let ticket = InjectTicket::decode(&ticket).map_err(|error| err("decode ticket", &error))?;
-        let policy = agent_inject_proto::transport();
-        let paths = Paths {
-            webrtc: policy.allows(Transport::WebRtc) && webrtc.unwrap_or(true),
-            relay: policy.allows(Transport::Relay) && relay.unwrap_or(true),
-        };
-        if !paths.webrtc && !paths.relay {
-            return Err(JsValue::from_str(
-                "no transport left: allow webrtc, relay, or both",
-            ));
-        }
+        let paths = Paths::narrow(webrtc.unwrap_or(true), relay.unwrap_or(true))
+            .map_err(|error| JsValue::from_str(&error.to_string()))?;
         let home = signal_relay_mode(&ticket.lookups.relay, &relay_urls.unwrap_or_default())?;
         connect_any(ticket, paths, home).await
     }
@@ -163,13 +155,6 @@ impl InjectClient {
 /// Only the signal endpoint may hold the relay: two same-key endpoints both
 /// registering with one relay fight over the registration and ICE never
 /// completes.
-/// Which paths this connect may use.
-#[derive(Debug, Clone, Copy)]
-struct Paths {
-    webrtc: bool,
-    relay: bool,
-}
-
 /// The relays the signal endpoint homes on: the override when there is one,
 /// else the ladder the ticket names.
 fn signal_relay_mode(choice: &RelayChoice, overrides: &[String]) -> Result<RelayMode, JsValue> {
@@ -217,14 +202,14 @@ async fn connect_any(
     };
     let (signal_endpoint, endpoint) = futures::future::try_join(signal_bind, upload_bind).await?;
 
-    let webrtc = if !paths.webrtc {
+    let webrtc = if !paths.webrtc() {
         Err(JsValue::from_str("WebRTC is switched off"))
     } else {
         dial_webrtc(&signal_endpoint, &endpoint, &hub, &ticket, local).await
     };
     let (connection, session, data_path) = match webrtc {
         Ok((connection, session)) => (connection, Some(session), "webrtc"),
-        Err(webrtc_error) if paths.relay => {
+        Err(webrtc_error) if paths.relay() => {
             web_sys::console::warn_1(&JsValue::from_str(&format!(
                 "[agent-inject] WebRTC failed, using the relay: {}",
                 describe(&webrtc_error)

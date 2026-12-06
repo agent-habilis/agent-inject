@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use agent_inject_proto::{CLOSE_UNAUTHORIZED, Status};
+use agent_inject_proto::{CLOSE_TRANSPORT_OFF, CLOSE_UNAUTHORIZED, Paths, Status};
 use habilis_network::iroh::EndpointId;
 use habilis_network::iroh::endpoint::Connection;
 use habilis_network::iroh::protocol::{AcceptError, ProtocolHandler};
@@ -27,6 +27,8 @@ pub(crate) struct UploadHandler {
     ctx: Arc<ReceiveCtx>,
     saved: UnboundedSender<PathBuf>,
     done: Arc<Notify>,
+    /// Which paths may carry upload bytes.
+    paths: Paths,
 }
 
 impl UploadHandler {
@@ -34,13 +36,31 @@ impl UploadHandler {
         ctx: Arc<ReceiveCtx>,
         saved: UnboundedSender<PathBuf>,
         done: Arc<Notify>,
+        paths: Paths,
     ) -> Self {
-        Self { ctx, saved, done }
+        Self {
+            ctx,
+            saved,
+            done,
+            paths,
+        }
     }
+}
+
+/// Whether every open path of `conn` goes through a relay. A WebRTC
+/// connection always has its data-channel path, so it never is.
+fn relay_only(conn: &Connection) -> bool {
+    let paths = conn.paths();
+    !paths.is_empty() && (&paths).into_iter().all(|path| path.is_relay())
 }
 
 impl ProtocolHandler for UploadHandler {
     async fn accept(&self, conn: Connection) -> Result<(), AcceptError> {
+        if !self.paths.relay() && relay_only(&conn) {
+            tracing::debug!("upload over the relay refused: --transport has no relay");
+            conn.close(CLOSE_TRANSPORT_OFF.into(), b"relay transport is off");
+            return Ok(());
+        }
         // Ends when the connection does: the tab closed, or a wrong secret
         // closed it from inside a stream task.
         while let Ok((mut send, mut recv)) = conn.accept_bi().await {

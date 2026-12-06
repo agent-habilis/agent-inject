@@ -17,8 +17,8 @@ pub use habilis_network_protocol::ct_eq;
 pub use habilis_network_protocol::meshes::Transport;
 
 pub use self::framing::{
-    CLOSE_UNAUTHORIZED, RequestHeader, Response, SECRET_LEN, Status, UPLOAD_ALPN, UPLOAD_ID_LEN,
-    WEBRTC_SIGNAL_ALPN, transport,
+    CLOSE_TRANSPORT_OFF, CLOSE_UNAUTHORIZED, Paths, RequestHeader, Response, SECRET_LEN, Status,
+    UPLOAD_ALPN, UPLOAD_ID_LEN, WEBRTC_SIGNAL_ALPN, transport,
 };
 pub use self::ticket::{Accept, InjectTicket};
 

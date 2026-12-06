@@ -24,7 +24,7 @@
 //! then calls [`RequestHeader::decode`] on the whole header.
 
 use anyhow::{Context, Result, bail};
-use habilis_network_protocol::meshes::TransportPolicy;
+use habilis_network_protocol::meshes::{Transport, TransportPolicy};
 
 /// The upload protocol.
 pub const UPLOAD_ALPN: &[u8] = b"agent-inject/upload/1";
@@ -46,6 +46,58 @@ pub fn transport() -> TransportPolicy {
         .multihop(false)
         .gossip(false)
         .relay_transport(true)
+}
+
+/// The paths one session's uploads may ride: [`transport`], narrowed for
+/// debugging (`agent-inject --transport`, the page's `?transport=`). Never
+/// empty, so every holder can rely on at least one path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Paths {
+    /// The data channel first, the relay when ICE cannot open one.
+    #[default]
+    Both,
+    WebRtcOnly,
+    RelayOnly,
+}
+
+impl Paths {
+    /// The paths left when `webrtc` and `relay` say which may be used.
+    ///
+    /// # Errors
+    /// Neither is left.
+    pub fn narrow(webrtc: bool, relay: bool) -> Result<Self> {
+        let policy = transport();
+        match (
+            webrtc && policy.allows(Transport::WebRtc),
+            relay && policy.allows(Transport::Relay),
+        ) {
+            (true, true) => Ok(Self::Both),
+            (true, false) => Ok(Self::WebRtcOnly),
+            (false, true) => Ok(Self::RelayOnly),
+            (false, false) => bail!("no transport left: allow webrtc, relay, or both"),
+        }
+    }
+
+    #[must_use]
+    pub fn webrtc(self) -> bool {
+        self != Self::RelayOnly
+    }
+
+    #[must_use]
+    pub fn relay(self) -> bool {
+        self != Self::WebRtcOnly
+    }
+
+    /// The page's `?transport=` value for these paths; `None` for the
+    /// default, which needs no query.
+    #[must_use]
+    pub fn query(self) -> Option<&'static str> {
+        match self {
+            Self::Both => None,
+            Self::WebRtcOnly => Some("webrtc"),
+            Self::RelayOnly => Some("relay"),
+        }
+    }
 }
 
 /// Bearer secret carried by the ticket and presented on every upload.
@@ -107,6 +159,10 @@ pub fn encode_done(secret: &[u8; SECRET_LEN]) -> Vec<u8> {
 
 /// Connection close code for a request that presents the wrong secret.
 pub const CLOSE_UNAUTHORIZED: u32 = 1;
+
+/// Connection close code for an upload connection that rides a transport the
+/// receiver has switched off (`agent-inject --transport`).
+pub const CLOSE_TRANSPORT_OFF: u32 = 2;
 
 /// The header of one upload, everything in front of the body.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -298,6 +354,17 @@ impl Response {
 #[cfg(test)]
 mod tests {
     use habilis_network_protocol::meshes::Transport;
+
+    #[test]
+    fn paths_narrow_the_policy_and_are_never_empty() {
+        use super::Paths;
+        assert_eq!(Paths::narrow(true, true).unwrap(), Paths::Both);
+        assert_eq!(Paths::narrow(true, false).unwrap(), Paths::WebRtcOnly);
+        assert_eq!(Paths::narrow(false, true).unwrap(), Paths::RelayOnly);
+        assert!(Paths::narrow(false, false).is_err());
+        assert!(Paths::WebRtcOnly.webrtc() && !Paths::WebRtcOnly.relay());
+        assert!(!Paths::RelayOnly.webrtc() && Paths::RelayOnly.relay());
+    }
 
     /// Pinned: a change to the policy must be deliberate.
     #[test]

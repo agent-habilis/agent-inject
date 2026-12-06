@@ -28,6 +28,7 @@ pub async fn run_cli() -> Result<()> {
 /// contract.
 #[doc(hidden)]
 pub mod test_support {
+    pub use agent_inject_proto::Paths;
     use agent_inject_proto::lookup::LookupOpts;
     use agent_inject_proto::{RequestHeader, Response};
     use anyhow::{Context, Result};

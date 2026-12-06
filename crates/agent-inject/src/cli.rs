@@ -8,10 +8,12 @@
 use std::io::Write as _;
 use std::path::PathBuf;
 
-use agent_inject_proto::Accept;
-use agent_inject_proto::lookup::{LookupOpts, RelayChoice};
-use anyhow::{Context, Result};
+use agent_inject_proto::lookup::{LookupOpts, MAX_RELAY_LADDER, MAX_RELAY_URL_BYTES, RelayChoice};
+use agent_inject_proto::{Accept, Paths, Transport};
+use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
+use habilis_network::iroh::RelayUrl;
+use habilis_network::protocol::Lookup;
 use habilis_network_iroh_webrtc_transport::IceConfig;
 
 use crate::plug::{self, Agent};
@@ -35,6 +37,43 @@ pub(crate) enum AcceptArg {
     Any,
     Images,
     Files,
+}
+
+/// One `--transport` entry, in habilis-network's names. Only the paths
+/// [`agent_inject_proto::transport`] has are valid.
+fn parse_transport(name: &str) -> Result<Transport, String> {
+    let transport: Transport = name.parse().map_err(|error| format!("{error}"))?;
+    if transport == Transport::Udp {
+        return Err("the phone is a browser, which has no UDP".to_owned());
+    }
+    if !agent_inject_proto::transport().allows(transport) {
+        return Err(format!("{name}: expected webrtc or relay"));
+    }
+    Ok(transport)
+}
+
+/// `--lookup`, in habilis-network's names. The phone is a browser, so the
+/// relay is the only lookup it has.
+fn parse_lookup(name: &str) -> Result<Lookup, String> {
+    match name.parse().map_err(|error| format!("{error}"))? {
+        Lookup::Relay => Ok(Lookup::Relay),
+        Lookup::Mdns => Err("the phone is a browser, which has no mDNS; use relay".to_owned()),
+        Lookup::Dht => Err("the phone is a browser, which has no DHT; use relay".to_owned()),
+        _ => Err(format!("{name}: expected relay")),
+    }
+}
+
+/// A relay URL for `--relay`. HTTPS only: the page that dials it is on HTTPS
+/// and cannot open a plain-HTTP socket.
+fn parse_relay(raw: &str) -> Result<RelayUrl, String> {
+    if raw.len() > MAX_RELAY_URL_BYTES {
+        return Err(format!("longer than {MAX_RELAY_URL_BYTES} bytes"));
+    }
+    let url: RelayUrl = raw.parse().map_err(|error| format!("{raw}: {error}"))?;
+    if url.scheme() != "https" {
+        return Err(format!("{raw}: must be https"));
+    }
+    Ok(url)
 }
 
 /// Receive photos and files from a phone into a directory.
@@ -63,8 +102,27 @@ pub(crate) struct Cli {
     #[arg(long)]
     no_qr: bool,
     /// Serve on 127.0.0.1 only, with no relay. For tests.
-    #[arg(long, hide = true)]
+    #[arg(long, hide = true, conflicts_with = "relay")]
     loopback: bool,
+    /// Which paths may carry the files: `webrtc`, `relay`, or both, WebRTC
+    /// first. Leaving one out switches it off here and on the page, through
+    /// `?transport=` in the link.
+    #[arg(
+        long,
+        value_parser = parse_transport,
+        value_delimiter = ',',
+        default_value = "webrtc,relay",
+        help_heading = "Debugging"
+    )]
+    transport: Vec<Transport>,
+    /// How the phone finds this session. `relay` is the only lookup a browser
+    /// has, so it is the only value.
+    #[arg(long, value_parser = parse_lookup, default_value = "relay", help_heading = "Debugging")]
+    lookup: Lookup,
+    /// The relays to use, in order, instead of the default list. The ticket
+    /// carries them, so the page uses the same ones.
+    #[arg(long, value_parser = parse_relay, value_delimiter = ',', help_heading = "Debugging")]
+    relay: Vec<RelayUrl>,
 }
 
 #[derive(Debug, Subcommand)]
@@ -91,6 +149,13 @@ pub(crate) async fn run(cli: Cli) -> Result<()> {
         Some(Command::Unplug { agents }) => return plug::unplug(agents),
         None => {}
     }
+    let paths = Paths::narrow(
+        cli.transport.contains(&Transport::WebRtc),
+        cli.transport.contains(&Transport::Relay),
+    )?;
+    if cli.relay.len() > MAX_RELAY_LADDER {
+        bail!("--relay takes at most {MAX_RELAY_LADDER} URLs");
+    }
     let dir = crate::session_dir::resolve(cli.dir.clone());
     std::fs::create_dir_all(&dir).with_context(|| format!("create {}", dir.display()))?;
     let lookups = if cli.loopback {
@@ -99,7 +164,11 @@ pub(crate) async fn run(cli: Cli) -> Result<()> {
         LookupOpts {
             mdns: false,
             dht: false,
-            relay: RelayChoice::Pinned,
+            relay: if cli.relay.is_empty() {
+                RelayChoice::Pinned
+            } else {
+                RelayChoice::Custom(cli.relay.clone())
+            },
         }
     };
     let mut session = serve_with(ServeOpts {
@@ -111,9 +180,10 @@ pub(crate) async fn run(cli: Cli) -> Result<()> {
             AcceptArg::Files => Accept::Files,
         },
         ice: IceConfig::default(),
+        paths,
     })
     .await?;
-    let url = web_url(&session.ticket.encode());
+    let url = web_url(&session.ticket.encode(), paths);
     announce(&cli, &session.dir, &url);
 
     let mut files = Vec::new();

@@ -215,3 +215,23 @@ async fn with_no_dir_a_session_saves_into_a_fresh_folder_under_agent_inject_dir(
     child.wait().unwrap();
     assert_eq!(std::path::Path::new(&saved), dir.join("a.jpg"));
 }
+
+/// A transport switched off on the CLI goes into the link, so the page
+/// switches it off too.
+#[test]
+fn transport_flag_goes_into_the_link() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_agent-inject"))
+        .args(["--loopback", "--output", "json", "--transport", "relay"])
+        .arg(dir.path().join("inbox"))
+        .env("AGENT_INJECT_WEB_ORIGIN", "https://example.test/")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn agent-inject");
+    let mut stdout = BufReader::new(child.stdout.take().unwrap());
+    let url = line(&mut stdout)["url"].as_str().unwrap().to_owned();
+    child.kill().unwrap();
+    let _ = child.wait();
+    assert!(url.ends_with("?transport=relay"), "{url}");
+}

@@ -5,7 +5,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use agent_inject_proto::lookup::LookupOpts;
-use agent_inject_proto::{Accept, InjectTicket, SECRET_LEN, UPLOAD_ALPN, WEBRTC_SIGNAL_ALPN};
+use agent_inject_proto::{
+    Accept, InjectTicket, Paths, SECRET_LEN, UPLOAD_ALPN, WEBRTC_SIGNAL_ALPN,
+};
 use anyhow::{Context, Result, bail};
 use habilis_network::iroh::protocol::Router;
 use habilis_network::iroh::{EndpointAddr, SecretKey};
@@ -26,6 +28,11 @@ pub struct ServeOpts {
     pub accept: Accept,
     /// Tests pass `IceConfig::host_only()`; the default asks public STUN.
     pub ice: IceConfig,
+    /// Which paths may carry upload bytes. WebRTC off: the signalling
+    /// protocol is not served, so the sender falls back to the relay. Relay
+    /// off: an upload connection that rides the relay alone is closed with
+    /// `CLOSE_TRANSPORT_OFF`; the relay still carries the signalling.
+    pub paths: Paths,
 }
 
 /// A running session. Dropping it without [`Session::shutdown`] leaves the
@@ -70,9 +77,11 @@ pub async fn serve_with(opts: ServeOpts) -> Result<Session> {
     // first and pin it, or every WebRTC dial goes to an address nobody
     // listens on.
     let key = SecretKey::from_bytes(&rand::random());
-    let webrtc = WebRtcHandle::new(WebRtcTransport::new(key.public()));
-    let endpoint = build_endpoint(&opts.lookups, key, Some(&webrtc)).await?;
-    debug_assert_eq!(endpoint.id(), webrtc.transport().local_id());
+    let webrtc = opts
+        .paths
+        .webrtc()
+        .then(|| WebRtcHandle::new(WebRtcTransport::new(key.public())));
+    let endpoint = build_endpoint(&opts.lookups, key, webrtc.as_ref()).await?;
     let addr = if opts.lookups.is_loopback() {
         endpoint.addr()
     } else {
@@ -100,13 +109,18 @@ pub async fn serve_with(opts: ServeOpts) -> Result<Session> {
     let ctx = Arc::new(ReceiveCtx::new(dir.clone(), secret, None, opts.accept));
     let (tx, saved) = unbounded_channel();
     let done = Arc::new(Notify::new());
-    let router = Router::builder(endpoint.clone())
-        .accept(UPLOAD_ALPN, UploadHandler::new(ctx, tx, Arc::clone(&done)))
-        .accept(
+    let mut router = Router::builder(endpoint.clone()).accept(
+        UPLOAD_ALPN,
+        UploadHandler::new(ctx, tx, Arc::clone(&done), opts.paths),
+    );
+    if let Some(webrtc) = webrtc {
+        debug_assert_eq!(endpoint.id(), webrtc.transport().local_id());
+        router = router.accept(
             WEBRTC_SIGNAL_ALPN,
             SignalHandler::new(endpoint.id(), webrtc, opts.ice),
-        )
-        .spawn();
+        );
+    }
+    let router = router.spawn();
     Ok(Session {
         ticket,
         dir,

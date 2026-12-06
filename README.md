@@ -132,12 +132,14 @@ Prerequisites:
   page).
 
 ```sh
-bun run dev:phone [dir]    # no dir: /tmp/agent-inject/<session-id>/
+bun run dev:phone [dir] [flags]    # no dir: /tmp/agent-inject/<session-id>/
 ```
 
 1. The command starts the dev server and publishes it on the tailnet at
    `https://<this machine>:8443`. Only devices in the tailnet can open it.
-2. Then it runs `agent-inject [dir]` and prints the link and the QR code.
+2. Then it runs `agent-inject [dir] [flags]` and prints the link and the QR
+   code. The flags go to `agent-inject` as they are, for example
+   `--transport relay`.
 3. Scan the QR code with the phone.
 4. Press ctrl-c to stop. The command stops everything and removes the
    `tailscale serve` entry.
@@ -155,15 +157,27 @@ over the relay. The page shows which one it uses: `connected (webrtc)` or
 `connected (relay)`. The page finds the receiver through the relay that the
 link names.
 
-To test one path, add a query to the link:
+To test one path, use the flag on the computer or the query on the phone.
+They take the same values. Each one is a list of what is on, and the default
+turns everything on.
 
-| Query | Effect |
-|---|---|
-| `?transport=webrtc,relay` | The paths that can carry files. Default: both, WebRTC first. `udp` is not valid, because a browser has no UDP. |
-| `?lookup=relay` | How the page finds the receiver. `relay` is the only valid value, because a browser has no mDNS and no DHT. |
-| `?relay=<url>[,<url>]` | The relays the page uses, instead of the relays in the link. Each URL must use `https`. |
+| Flag | Query | Effect |
+|---|---|---|
+| `--transport webrtc,relay` | `?transport=webrtc,relay` | The paths that can carry files. Default: both, WebRTC first. `udp` is not valid, because a browser has no UDP. |
+| `--lookup relay` | `?lookup=relay` | How the page finds the receiver. `relay` is the only valid value, because a browser has no mDNS and no DHT. |
+| `--relay <url>[,<url>]` | `?relay=<url>[,<url>]` | The relays to use, instead of the default list. Each URL must use `https`. |
 
-An option that is not valid stops the page with the reason.
+The flag switches the path off on both sides. `agent-inject` refuses it, and
+puts the query in the link, so the page does not try it. With
+`--transport relay`, the computer does not answer the WebRTC setup. With
+`--transport webrtc`, the computer closes an upload connection that comes over
+the relay. The relay still helps the two ends find each other. `--relay` puts
+the relays in the link, so the page uses them too.
+
+The query switches the path off on the phone only. It is for testing one side
+by itself.
+
+An option that is not valid stops the command or the page with the reason.
 
 ### Layout
 
