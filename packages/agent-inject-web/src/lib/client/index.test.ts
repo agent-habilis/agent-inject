@@ -30,10 +30,10 @@ test('?lookup= accepts only relay in a browser', () => {
 })
 
 test('?relay= overrides which relays the page homes on', () => {
-  expect(parseOverrides('?relay=https://relay.agent-habilis.com/,https://b.example')).toEqual({
+  expect(parseOverrides('?relay=https://a.example/,https://b.example')).toEqual({
     webrtc: true,
     relay: true,
-    relayUrls: ['https://relay.agent-habilis.com/', 'https://b.example'],
+    relayUrls: ['https://a.example/', 'https://b.example'],
   })
   expect(parseOverrides('?relay=not a url')).toHaveProperty('error')
   expect(parseOverrides('?relay=http://insecure.example')).toHaveProperty('error')
