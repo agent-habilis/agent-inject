@@ -1337,19 +1337,16 @@ dependencies = [
 
 [[package]]
 name = "habilis-network"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.8.4"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.8.4#70a72be575921aaf34fbc11d4e9c5748a526b7c1"
 dependencies = [
  "anyhow",
- "argon2",
  "async-trait",
  "bs58",
  "bytes",
- "chacha20poly1305",
  "futures-util",
  "habilis-network-chunks",
  "habilis-network-doc",
- "habilis-network-iroh-gossip-transport",
  "habilis-network-iroh-transport-util",
  "habilis-network-iroh-webrtc-transport",
  "habilis-network-logging",
@@ -1368,17 +1365,15 @@ dependencies = [
  "tokio",
  "tracing",
  "uuid",
- "web-time",
  "x25519-dalek",
  "zeroize",
 ]
 
 [[package]]
 name = "habilis-network-chunks"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.8.4"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.8.4#70a72be575921aaf34fbc11d4e9c5748a526b7c1"
 dependencies = [
- "anyhow",
  "blake3",
  "js-sys",
  "num-traits",
@@ -1389,11 +1384,10 @@ dependencies = [
 
 [[package]]
 name = "habilis-network-doc"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.8.4"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.8.4#70a72be575921aaf34fbc11d4e9c5748a526b7c1"
 dependencies = [
  "bs58",
- "chacha20poly1305",
  "habilis-network-chunks",
  "habilis-network-protocol",
  "habilis-network-util",
@@ -1403,35 +1397,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "habilis-network-iroh-gossip-transport"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
-dependencies = [
- "bytes",
- "habilis-network-iroh-transport-util",
- "iroh",
- "iroh-base",
- "iroh-gossip",
- "n0-future",
- "n0-watcher",
- "noq-udp",
- "num-traits",
- "tokio",
- "tracing",
-]
-
-[[package]]
 name = "habilis-network-iroh-transport-util"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.8.4"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.8.4#70a72be575921aaf34fbc11d4e9c5748a526b7c1"
 dependencies = [
  "iroh",
 ]
 
 [[package]]
 name = "habilis-network-iroh-webrtc-transport"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.8.4"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.8.4#70a72be575921aaf34fbc11d4e9c5748a526b7c1"
 dependencies = [
  "anyhow",
  "bytes",
@@ -1457,20 +1433,18 @@ dependencies = [
 
 [[package]]
 name = "habilis-network-logging"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.8.4"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.8.4#70a72be575921aaf34fbc11d4e9c5748a526b7c1"
 dependencies = [
- "anyhow",
  "habilis-network-protocol",
  "habilis-network-util",
- "serde_json",
  "tracing",
 ]
 
 [[package]]
 name = "habilis-network-protocol"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.8.4"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.8.4#70a72be575921aaf34fbc11d4e9c5748a526b7c1"
 dependencies = [
  "anyhow",
  "argon2",
@@ -1494,8 +1468,8 @@ dependencies = [
 
 [[package]]
 name = "habilis-network-util"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.8.4"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.8.4#70a72be575921aaf34fbc11d4e9c5748a526b7c1"
 dependencies = [
  "tokio",
  "tracing",
