@@ -20,8 +20,8 @@ agent-inject-proto = { path = "../agent-inject-proto" }
 # Portable half only: `host` pulls in signals, sockets and the filesystem,
 # none of which exist in a tab. The tag must match the root
 # workspace's.
-habilis-network = { git = "https://github.com/agent-habilis/habilis-network", rev = "909058d1700c0d2255aa222ab4dccb2d34808921", default-features = false }
-habilis-network-iroh-webrtc-transport = { git = "https://github.com/agent-habilis/habilis-network", rev = "909058d1700c0d2255aa222ab4dccb2d34808921", features = ["web"] }
+habilis-network = { git = "https://github.com/agent-habilis/habilis-network", rev = "a9fca8947ad4be32bdf5dc8b701395218c01539e", default-features = false }
+habilis-network-iroh-webrtc-transport = { git = "https://github.com/agent-habilis/habilis-network", rev = "a9fca8947ad4be32bdf5dc8b701395218c01539e", features = ["web"] }
 # NOTE: no iroh entries -- taken from `habilis_network::iroh`.
 anyhow = "1"
 serde_json = "1"
