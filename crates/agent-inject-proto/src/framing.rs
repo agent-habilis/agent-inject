@@ -35,7 +35,7 @@ pub const WEBRTC_SIGNAL_ALPN: &[u8] = b"agent-inject/webrtc-signal/1";
 
 /// What may carry upload bytes, in habilis-network's terms. A WebRTC data channel
 /// first; when ICE cannot open one (a phone behind carrier NAT), the relay.
-/// No UDP: the sender is a browser, which has none. No multihop or gossip:
+/// No UDP: the sender is a browser, which has none. No multihop:
 /// the upload is one point-to-point stream. How the two ends find each other
 /// is the relay lookup the ticket names.
 #[must_use]
@@ -44,7 +44,6 @@ pub fn transport() -> TransportPolicy {
         .udp(false)
         .webrtc(true)
         .multihop(false)
-        .gossip(false)
         .relay_transport(true)
 }
 
@@ -374,7 +373,6 @@ mod tests {
         assert!(policy.allows(Transport::Relay));
         assert!(!policy.allows(Transport::Udp));
         assert!(!policy.allows(Transport::Multihop));
-        assert!(!policy.allows(Transport::Gossip));
     }
 
     use super::{
