@@ -42,7 +42,9 @@
 
 /* A notice and a failure: their parts stacked and centred. */
 .notice .i-badge { width: 56px; height: 56px; font-size: 24px; }
-.notice .i-badge[data-hue] { color: var(--label); }
+/* A notice's hue fills its circle, white symbol on top: visage's
+   .empty > .i-badge paints it grey, at (0,2,0), so this one is (0,3,0). */
+.notice .i-badge[data-hue] { background: var(--hue); color: var(--label); }
 .error-card .reason { overflow-wrap: anywhere; }
 .error-card .i-badge { width: 44px; height: 44px; font-size: 19px; }
 
