@@ -20,11 +20,10 @@ With no `dir`, each session saves into a fresh folder,
 
 1. Run the command. It prints a link and a QR code.
 2. Scan the QR code with the phone.
-3. On the page, use one of the three buttons:
-   - **Add photo** — pick photos from the library.
-   - **Camera** — take many photos in a row. Each photo uploads as soon as you
-     take it.
-   - **Add file** — pick any file.
+3. On the page, use one of the two buttons:
+   - **Add files** — pick photos or any other file.
+   - **Open camera** — take many photos in a row. Each photo uploads as soon as
+     you take it.
 4. Each saved file prints as one absolute path on stdout.
 5. When the phone has sent everything, press **Done** on the page. The
    command prints a last line and stops. Press ctrl-c to stop from the
@@ -54,44 +53,72 @@ stays out of the result.
 |---|---|
 | `--output human\|json` | Output format. Default: `human`. |
 | `--no-qr` | Do not print the QR code. |
-| `--accept any\|images\|files` | What the phone can send. `images` removes **Add file** from the page, and the command refuses other files. `files` shows only **Add files** and **Done**, with no photo picker and no camera. Default: `any`. |
 
 The link opens `https://inject.agent-habilis.com`. `AGENT_INJECT_WEB_ORIGIN`
 sets another origin, for a dev server or a tunnel.
 
-## Agent skills
+## Agent apps
+
+`agent-inject mcp` is an MCP server on stdio. It is how an agent uses
+agent-inject. Add it to an app with the path of the binary
+(`which agent-inject`):
 
 ```sh
-agent-inject plug     # install the skills into ~/.claude/skills and ~/.agents/skills
-agent-inject unplug   # remove them
+claude mcp add --scope user agent-inject -- ~/.cargo/bin/agent-inject mcp
 ```
 
-`--agent claude-code` or `--agent generic` selects one agent. With no flag,
-`plug` installs into each agent that it finds on this machine.
+Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json`,
+then restart it), Cursor (`~/.cursor/mcp.json`) and most other apps:
 
-- `/inject-photo` receives photos from the phone into the session. The agent
-  starts `agent-inject --accept images` in the background and shows the link
-  and the QR code. When you press **Done**, the command stops and the agent
-  gets the paths of the photos.
-- `/inject-files` receives files of any type. The agent starts
-  `agent-inject --accept files`. The phone page shows only **Add files** and
-  **Done**, and the agent gets the paths of the files.
+```json
+{
+  "mcpServers": {
+    "agent-inject": { "command": "/Users/you/.cargo/bin/agent-inject", "args": ["mcp"] }
+  }
+}
+```
 
-To try a skill against a local page, run `bun run dev:phone`, and set
-`AGENT_INJECT_WEB_ORIGIN=https://<this machine>:8443` in the shell that starts
-the agent.
+Codex (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.agent-inject]
+command = "/Users/you/.cargo/bin/agent-inject"
+args = ["mcp"]
+```
+
+Then tell the agent that you want to send it something from your phone. Its
+tools:
+
+- `start_inject` opens a session and gives the link and the QR code.
+- `wait_for_files` waits for **Done** and gives the path of each file.
+- `stop_inject` ends the session early.
+
+A session can start in the browser too. Open `https://inject.agent-habilis.com/app/inject`,
+copy the prompt that it shows, and paste it into the agent. The prompt has a
+code, and the agent passes it to `start_inject`. The page connects when the
+agent does, then sends what you added. The code is as private as the files:
+anyone who has it can receive them.
+
+There is one session at a time. It stops with the app that runs the server.
+
+To try it against a local page, run `cargo task dev --tailnet`, and set
+`AGENT_INJECT_WEB_ORIGIN` to the web app address that it prints, in the
+environment of the server.
 
 ## Development
 
 Prerequisites: Rust (the toolchain in `rust-toolchain.toml`), the
-`wasm32-unknown-unknown` target, the `wasm-bindgen` CLI, Bun, and on macOS
+`wasm32-unknown-unknown` target, the `wasm-bindgen` CLI, Bun 1.5 (the version
+in `package.json`), SSH access to the private `agent-habilis/visage` repo (the
+web app's view library, which `bun install` fetches), and on macOS
 `brew install llvm` (Apple clang cannot build `ring` for wasm).
 
 ```sh
 cargo task ci         # the full gate: names, fmt, clippy, tests, web, wasm
 cargo task web-wasm   # build the browser client into packages/agent-inject-wasm
 cargo task publish-web-image   # build the web app image (linux/arm64) and push it to the Gitea registry
-bun run dev           # web app with hot reload on :3000/app (next free port up to :3009)
+cargo task dev        # the web app on :3000 and agent-inject with its link there (see below)
+bun run dev           # the web app alone: landing page on :3000/, phone page on :3000/app, rebuilt on a change (next free port up to :3009)
 bun run build         # production bundle into dist/
 bun run start         # serve dist/
 ```
@@ -111,7 +138,10 @@ The camera needs a secure context. `localhost` is one. A phone needs HTTPS.
 pushes it to a container registry, tagged with the short commit sha (`-dirty`
 when the image inputs have uncommitted changes) and `latest`. The build is
 hermetic: the `Dockerfile` rebuilds the wasm from source. It needs a running
-Docker daemon, and a `docker login` to the registry.
+Docker daemon, a `docker login` to the registry, and an SSH agent with a key
+that can read `agent-habilis/visage`: the build passes `--ssh default`, and
+the image keeps no key. CI reads visage with the `VISAGE_DEPLOY_KEY` secret, a
+read-only deploy key, as agent-tunnel does.
 
 ```sh
 export AGENT_INJECT_REGISTRY=registry.example.com        # or pass --registry
@@ -123,32 +153,30 @@ cargo task publish-web-image                             # --no-push builds only
 copy `deploy/compose.example.yaml`, set the image to the one you pushed, and run
 `docker compose up -d`. The file explains the loopback port and the TLS step.
 
-### Test on your phone
+### The whole workflow
 
-Prerequisites:
-
-- Tailscale runs on this machine and on the phone, in the same tailnet.
-- HTTPS certificates are enabled for the tailnet (Tailscale admin console, DNS
-  page).
+`cargo task dev` builds `agent-inject`, serves the web app, and runs
+`agent-inject` with its link on that web app, as agent-tunnel's `cargo task
+dev`. Ctrl-C stops all of it, and so does Done on the phone.
 
 ```sh
-bun run dev:phone [dir] [flags]    # no dir: /tmp/agent-inject/<session-id>/
+cargo task dev                          # http://localhost:3000
+cargo task dev --tailnet                # https://<this machine>.<tailnet>.ts.net:3000
+cargo task dev --tailnet ~/inbox --transport relay   # args after the options go to agent-inject
 ```
 
-1. The command starts the dev server and publishes it on the tailnet at
-   `https://<this machine>:8443`. Only devices in the tailnet can open it.
-2. Then it runs `agent-inject [dir] [flags]` and prints the link and the QR
-   code. The flags go to `agent-inject` as they are, for example
-   `--transport relay`.
-3. Scan the QR code with the phone.
-4. Press ctrl-c to stop. The command stops everything and removes the
-   `tailscale serve` entry.
+With no dir, `agent-inject` saves into `/tmp/agent-inject/<session-id>/`.
 
-Hot reload works on the phone. Only the page goes through `tailscale serve`.
-The files go over WebRTC.
+`--tailnet` puts the web app on this machine's tailnet name with
+`tailscale serve`, over HTTPS and for the tailnet only, so a phone of the
+tailnet opens the printed link or scans the QR code. HTTPS, because the phone
+gives the live camera to a secure context only. Tailscale must run on this
+machine and on the phone, and the tailnet needs HTTPS certificates on (the DNS
+page of the Tailscale admin console). `--port` picks another port, local and
+on the tailnet.
 
-If port 8443 is already served, the command stops and changes nothing. Look at
-`tailscale serve status`.
+A change of the web app rebuilds it; reload the page on the phone to see it.
+Only the page goes through `tailscale serve`. The files go over WebRTC.
 
 ### Transports and lookups
 
@@ -186,9 +214,9 @@ An option that is not valid stops the command or the page with the reason.
 | `crates/agent-inject` | The CLI receiver. |
 | `crates/agent-inject-proto` | The wire format: ticket and upload framing. Builds for wasm32. |
 | `crates/agent-inject-wasm-client` | The browser client. A separate workspace, wasm32 only. |
-| `packages/agent-inject-web` | The phone page. |
+| `packages/agent-inject-web` | The web app: the landing page at `/` and the phone page under `/app`. `src/client` holds the pages and components, `src/server` renders them at build time, `src/static` holds the HTML, CSS and icons. |
+| `packages/agent-inject-web/vendor/visage` | The visage design system, `system.css`. The view library itself is the `visage` git dependency. |
 | `packages/agent-inject-wasm` | Loads the wasm client. |
-| `packages/visage-*`, `packages/moonspace*` | Vendored UI kit. See `docs/vendoring.md`. |
 | `tasks/` | `cargo task`. |
 
 The transport is iroh QUIC over a WebRTC data channel, through
