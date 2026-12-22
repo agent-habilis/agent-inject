@@ -29,7 +29,6 @@ use crate::util::repo_root;
 /// `clippy.toml` already points at a `CLAUDE.md`, and the gate should not be
 /// what stops someone committing one. `Formula` is the folder Homebrew reads
 /// in a tap, and the release workflow copies ours into the tap as-is.
-/// `SKILL.md` is the one file name an agent reads in a skill folder.
 const ALLOWED: &[&str] = &[
     "AGENTS.md",
     "CLAUDE.md",
@@ -39,7 +38,6 @@ const ALLOWED: &[&str] = &[
     "Formula",
     "LICENSE",
     "README.md",
-    "SKILL.md",
 ];
 
 /// What Cargo reads as Rust under a crate root, so where file names are module
@@ -336,10 +334,6 @@ mod tests {
 
     #[test]
     fn everything_outside_a_crate_is_kebab() {
-        // A skill folder is the slash-command name; agents read `SKILL.md`.
-        assert!(zone("skills") == Zone::Kebab);
-        assert!(is_valid("inject-photo", zone("skills/inject-photo")));
-        assert!(is_valid("SKILL.md", Zone::Kebab));
         assert!(zone("packages/agent-inject-web/src/lib/peer-card") == Zone::Kebab);
         assert!(zone("scripts/build-ip-country.ts") == Zone::Kebab);
     }

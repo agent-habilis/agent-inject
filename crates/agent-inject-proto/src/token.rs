@@ -27,6 +27,7 @@ pub enum TokenType {
     Mount,
     Sh,
     Inject,
+    InjectInvite,
 }
 
 impl TokenType {
@@ -41,6 +42,7 @@ impl TokenType {
             TokenType::Mount => 5,
             TokenType::Sh => 6,
             TokenType::Inject => 7,
+            TokenType::InjectInvite => 8,
         }
     }
 
@@ -53,6 +55,7 @@ impl TokenType {
             5 => Ok(TokenType::Mount),
             6 => Ok(TokenType::Sh),
             7 => Ok(TokenType::Inject),
+            8 => Ok(TokenType::InjectInvite),
             other => bail!("unknown token type: {other}"),
         }
     }

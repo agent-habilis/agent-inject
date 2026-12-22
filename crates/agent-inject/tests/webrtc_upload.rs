@@ -11,7 +11,7 @@ use agent_inject::test_support::{
     Paths, ServeOpts, dial_webrtc, ensure_webrtc_selected, serve_with, upload, webrtc_only_addr,
 };
 use agent_inject_proto::lookup::LookupOpts;
-use agent_inject_proto::{Accept, RequestHeader, Status, UPLOAD_ALPN};
+use agent_inject_proto::{InjectInvite, RequestHeader, Status, UPLOAD_ALPN};
 use habilis_network::iroh::endpoint::presets;
 use habilis_network::iroh::{Endpoint, RelayMode, SecretKey};
 use habilis_network_iroh_webrtc_transport::{IceConfig, WebRtcHandle, WebRtcTransport};
@@ -52,9 +52,9 @@ async fn upload_rides_the_webrtc_data_channel() {
     let mut session = serve_with(ServeOpts {
         dir: dir.path().to_owned(),
         lookups: LookupOpts::loopback(),
-        accept: Accept::Any,
         ice: ice(),
         paths: Paths::Both,
+        invite: None,
     })
     .await
     .expect("serve");
@@ -92,5 +92,24 @@ async fn upload_rides_the_webrtc_data_channel() {
         Sha256::digest(std::fs::read(saved).unwrap()),
         Sha256::digest(&body)
     );
+    session.shutdown().await;
+}
+
+#[tokio::test]
+async fn an_invited_session_is_the_one_the_page_dials() {
+    let dir = tempfile::tempdir().unwrap();
+    let invite = InjectInvite::from_seed([7; 32]);
+    let session = serve_with(ServeOpts {
+        dir: dir.path().to_owned(),
+        lookups: LookupOpts::loopback(),
+        ice: ice(),
+        paths: Paths::Both,
+        invite: Some(invite.clone()),
+    })
+    .await
+    .expect("serve");
+    let dialled = invite.ticket([]);
+    assert_eq!(session.ticket.addr.id, dialled.addr.id);
+    assert_eq!(session.ticket.secret, dialled.secret);
     session.shutdown().await;
 }

@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use agent_inject_proto::lookup::LookupOpts;
 use agent_inject_proto::{
-    Accept, InjectTicket, Paths, SECRET_LEN, UPLOAD_ALPN, WEBRTC_SIGNAL_ALPN,
+    InjectInvite, InjectTicket, Paths, SECRET_LEN, UPLOAD_ALPN, WEBRTC_SIGNAL_ALPN,
 };
 use anyhow::{Context, Result, bail};
 use habilis_network::iroh::protocol::Router;
@@ -25,7 +25,6 @@ pub struct ServeOpts {
     /// Existing directory the files are written into.
     pub dir: PathBuf,
     pub lookups: LookupOpts,
-    pub accept: Accept,
     /// Tests pass `IceConfig::host_only()`; the default asks public STUN.
     pub ice: IceConfig,
     /// Which paths may carry upload bytes. WebRTC off: the signalling
@@ -33,6 +32,9 @@ pub struct ServeOpts {
     /// off: an upload connection that rides the relay alone is closed with
     /// `CLOSE_TRANSPORT_OFF`; the relay still carries the signalling.
     pub paths: Paths,
+    /// The invite the session answers: its key and secret come from it. None
+    /// for random ones.
+    pub invite: Option<InjectInvite>,
 }
 
 /// A running session. Dropping it without [`Session::shutdown`] leaves the
@@ -76,7 +78,10 @@ pub async fn serve_with(opts: ServeOpts) -> Result<Session> {
     // endpoint's identity before the endpoint is built with it. Mint the key
     // first and pin it, or every WebRTC dial goes to an address nobody
     // listens on.
-    let key = SecretKey::from_bytes(&rand::random());
+    let (key, secret): (_, [u8; SECRET_LEN]) = match &opts.invite {
+        Some(invite) => (invite.key(), invite.secret()),
+        None => (SecretKey::from_bytes(&rand::random()), rand::random()),
+    };
     let webrtc = opts
         .paths
         .webrtc()
@@ -95,18 +100,16 @@ pub async fn serve_with(opts: ServeOpts) -> Result<Session> {
         EndpointAddr::new(endpoint.id()).with_relay_url(relay)
     };
 
-    let secret: [u8; SECRET_LEN] = rand::random();
     let ticket = InjectTicket {
         addr,
         secret,
         lookups: opts.lookups,
-        accept: opts.accept,
     };
     let dir = opts
         .dir
         .canonicalize()
         .with_context(|| format!("resolve {}", opts.dir.display()))?;
-    let ctx = Arc::new(ReceiveCtx::new(dir.clone(), secret, None, opts.accept));
+    let ctx = Arc::new(ReceiveCtx::new(dir.clone(), secret, None));
     let (tx, saved) = unbounded_channel();
     let done = Arc::new(Notify::new());
     let mut router = Router::builder(endpoint.clone()).accept(

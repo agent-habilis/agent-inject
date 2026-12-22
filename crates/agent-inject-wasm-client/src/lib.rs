@@ -6,9 +6,10 @@
 
 use std::sync::Arc;
 
+use agent_inject_proto::invite::SEED_LEN;
 use agent_inject_proto::lookup::RelayChoice;
 use agent_inject_proto::{
-    InjectTicket, Paths, SECRET_LEN, UPLOAD_ALPN, UPLOAD_ID_LEN, WEBRTC_SIGNAL_ALPN,
+    InjectInvite, InjectTicket, Paths, SECRET_LEN, UPLOAD_ALPN, UPLOAD_ID_LEN, WEBRTC_SIGNAL_ALPN,
 };
 use habilis_network::iroh::endpoint::{Connection, presets};
 use habilis_network::iroh::{
@@ -26,6 +27,26 @@ mod upload;
 /// How long to wait for the upload connection to select a path.
 const PATH_SETTLE_MS: f64 = 3_000.0;
 
+/// How long to wait for a relay before saying that there is none.
+const ONLINE_MS: i32 = 10_000;
+
+/// How long one knock on an invited receiver may take, and the pause before
+/// the next. Short: QUIC backs off, so a long knock would answer late.
+const KNOCK_MS: i32 = 3_000;
+const KNOCK_PAUSE_MS: i32 = 500;
+
+/// A new invite: the code the page hands to an agent, and dials itself with
+/// [`InjectClient::connect`].
+///
+/// # Errors
+/// The browser has no random source.
+#[wasm_bindgen(js_name = createInvite)]
+pub fn create_invite() -> Result<String, JsValue> {
+    let mut seed = [0u8; SEED_LEN];
+    getrandom::fill(&mut seed).map_err(|error| err("random seed", &error))?;
+    Ok(InjectInvite::from_seed(seed).encode())
+}
+
 /// One tab's connection to one receiver.
 #[wasm_bindgen]
 pub struct InjectClient {
@@ -42,21 +63,11 @@ pub struct InjectClient {
 
 #[wasm_bindgen]
 impl InjectClient {
-    /// Validate a ticket without dialling, and return what the session
-    /// accepts (`any` or `images`), so the page shows the right pickers
-    /// before it connects.
-    ///
-    /// # Errors
-    /// The ticket does not decode.
-    #[wasm_bindgen(js_name = parseTicket)]
-    pub fn parse_ticket(ticket: &str) -> Result<String, JsValue> {
-        InjectTicket::decode(ticket)
-            .map(|ticket| ticket.accept.label().to_owned())
-            .map_err(|error| err("decode ticket", &error))
-    }
-
     /// Dial the receiver named by `ticket`: over a WebRTC data channel, or
     /// over the relay when that fails (see [`transport`](agent_inject_proto::transport)).
+    ///
+    /// `ticket` may be an invite too (see [`create_invite`]). Its receiver may
+    /// not run yet, so this waits for it, with no end.
     ///
     /// The page's debugging overrides can only narrow that policy: `webrtc`
     /// and `relay` switch a path off, and `relay_urls` names the relays to
@@ -72,11 +83,17 @@ impl InjectClient {
         relay_urls: Option<Vec<String>>,
     ) -> Result<InjectClient, JsValue> {
         console_error_panic_hook::set_once();
-        let ticket = InjectTicket::decode(&ticket).map_err(|error| err("decode ticket", &error))?;
+        let (ticket, invited) = match InjectInvite::decode(&ticket) {
+            Ok(invite) => (invite.ticket(pinned_ladder()), true),
+            Err(_) => (
+                InjectTicket::decode(&ticket).map_err(|error| err("decode ticket", &error))?,
+                false,
+            ),
+        };
         let paths = Paths::narrow(webrtc.unwrap_or(true), relay.unwrap_or(true))
             .map_err(|error| JsValue::from_str(&error.to_string()))?;
         let home = signal_relay_mode(&ticket.lookups.relay, &relay_urls.unwrap_or_default())?;
-        connect_any(ticket, paths, home).await
+        connect_any(ticket, invited, paths, home).await
     }
 
     /// `webrtc` or `relay`: the path the upload connection rides.
@@ -173,6 +190,7 @@ fn signal_relay_mode(choice: &RelayChoice, overrides: &[String]) -> Result<Relay
 
 async fn connect_any(
     ticket: InjectTicket,
+    invited: bool,
     paths: Paths,
     home: RelayMode,
 ) -> Result<InjectClient, JsValue> {
@@ -201,6 +219,12 @@ async fn connect_any(
             .map_err(|error| err("bind upload endpoint", &error))
     };
     let (signal_endpoint, endpoint) = futures::future::try_join(signal_bind, upload_bind).await?;
+
+    if invited && let Err(error) = wait_for_receiver(&signal_endpoint, &ticket.addr).await {
+        endpoint.close().await;
+        signal_endpoint.close().await;
+        return Err(error);
+    }
 
     let webrtc = if !paths.webrtc() {
         Err(JsValue::from_str("WebRTC is switched off"))
@@ -244,6 +268,32 @@ async fn connect_any(
         _hub: hub,
         _session: session,
     })
+}
+
+/// Knock until the receiver answers. It starts when the user's agent does, so
+/// silence is not an error; a browser that reaches no relay is.
+async fn wait_for_receiver(endpoint: &Endpoint, receiver: &EndpointAddr) -> Result<(), JsValue> {
+    if within(ONLINE_MS, endpoint.online()).await.is_none() {
+        return Err(JsValue::from_str("could not reach a relay"));
+    }
+    loop {
+        // The upload ALPN: every receiver serves it.
+        let knock = endpoint.connect(receiver.clone(), UPLOAD_ALPN);
+        if let Some(Ok(conn)) = within(KNOCK_MS, knock).await {
+            conn.close(0u32.into(), b"knock");
+            return Ok(());
+        }
+        wait_ms(KNOCK_PAUSE_MS).await;
+    }
+}
+
+/// What `future` gives, or `None` after `millis`.
+async fn within<T>(millis: i32, future: impl Future<Output = T>) -> Option<T> {
+    use futures::future::{Either, select};
+    match select(std::pin::pin!(future), std::pin::pin!(wait_ms(millis))).await {
+        Either::Left((value, _)) => Some(value),
+        Either::Right(((), _)) => None,
+    }
 }
 
 /// Negotiate a data channel, then dial the upload ALPN over it alone.
@@ -438,7 +488,7 @@ mod tests {
     use agent_inject_proto::lookup::{LookupOpts, RelayChoice};
     use wasm_bindgen_test::wasm_bindgen_test as test;
 
-    use super::{InjectClient, pinned_ladder, relay_mode, signal_relay_mode};
+    use super::{pinned_ladder, relay_mode, signal_relay_mode};
 
     #[test]
     fn pinned_offers_the_agent_habilis_relay() {
@@ -478,34 +528,5 @@ mod tests {
             pinned_ladder().len()
         );
         assert!(signal_relay_mode(&RelayChoice::Pinned, &["not a url".to_owned()]).is_err());
-    }
-
-    #[test]
-    fn parse_ticket_rejects_garbage() {
-        assert!(InjectClient::parse_ticket("not-a-ticket").is_err());
-    }
-
-    #[test]
-    fn parse_ticket_returns_what_the_session_accepts() {
-        let ticket = agent_inject_proto::InjectTicket {
-            addr: habilis_network::iroh::EndpointAddr::new(
-                habilis_network::iroh::SecretKey::from_bytes(&[3u8; 32]).public(),
-            ),
-            secret: [5u8; 32],
-            lookups: agent_inject_proto::lookup::LookupOpts::loopback(),
-            accept: agent_inject_proto::Accept::Images,
-        };
-        assert_eq!(
-            InjectClient::parse_ticket(&ticket.encode()).unwrap(),
-            "images"
-        );
-        let files = agent_inject_proto::InjectTicket {
-            accept: agent_inject_proto::Accept::Files,
-            ..ticket
-        };
-        assert_eq!(
-            InjectClient::parse_ticket(&files.encode()).unwrap(),
-            "files"
-        );
     }
 }

@@ -5,6 +5,7 @@
 //! - [`token`]: the Base58Check framing every agent-habilis token shares.
 //! - [`ticket`]: the inject ticket — a bearer secret plus how to reach the
 //!   receiver.
+//! - [`invite`]: what a session that starts in the browser hands the agent.
 //! - [`framing`]: the ALPNs and the byte layout of one upload.
 //! - [`lookup`]: the relay config baked into a ticket.
 //! - [`peer_addr`]: the `EndpointAddr` JSON codec the ticket embeds.
@@ -20,9 +21,11 @@ pub use self::framing::{
     CLOSE_TRANSPORT_OFF, CLOSE_UNAUTHORIZED, Paths, RequestHeader, Response, SECRET_LEN, Status,
     UPLOAD_ALPN, UPLOAD_ID_LEN, WEBRTC_SIGNAL_ALPN, transport,
 };
-pub use self::ticket::{Accept, InjectTicket};
+pub use self::invite::InjectInvite;
+pub use self::ticket::InjectTicket;
 
 pub mod framing;
+pub mod invite;
 pub mod lookup;
 pub mod peer_addr;
 pub mod ticket;
