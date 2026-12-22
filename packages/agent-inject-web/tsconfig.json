@@ -1,8 +1,16 @@
-// `../../types` carries the ambient `declare module '*.css'` that lets
-// `main.tsx` import `app.css`.
+// `paths` point `visage-dom` and `visage-router` at the source in the `visage`
+// git dependency, as agent-tunnel's web/tsconfig.json does: the repo is a
+// workspace of packages, and Bun installs it whole as `visage`.
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "types": [], "exactOptionalPropertyTypes": false },
-  "include": ["src", "../../types"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]
+  "compilerOptions": {
+    "types": ["bun"],
+    "exactOptionalPropertyTypes": false,
+    "paths": {
+      "visage-dom": ["./node_modules/visage/packages/visage-dom/src/index.ts"],
+      "visage-dom/*": ["./node_modules/visage/packages/visage-dom/src/*/index.ts"],
+      "visage-router": ["./node_modules/visage/packages/visage-router/src/index.ts"]
+    }
+  },
+  "include": ["src", "../../types"]
 }

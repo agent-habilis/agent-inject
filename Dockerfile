@@ -11,7 +11,9 @@
 # itself, through `scripts/build-wasm.ts`. This file only supplies the
 # toolchain that script expects to find.
 #
-# Driven by `cargo task publish-web-image` (tasks/src/publish_web_image.rs).
+# Driven by `cargo task publish-web-image` (tasks/src/publish_web_image.rs),
+# which passes `--ssh default`: the install fetches visage, a private repo, over
+# the SSH agent of the build.
 
 # --------------------------------------------------------------------------
 # Stage 1: the whole build. Wasm binary, glue, bundle, and the server.
@@ -19,15 +21,21 @@
 FROM rust:1.95-bookworm AS build
 
 # Pinned, and lifted from the official image rather than piped from an install
-# script. Keep it in step with `bun-version` in `.github/workflows/ci.yml`.
-COPY --from=oven/bun:1.4.2 /usr/local/bin/bun /usr/local/bin/bun
+# script. Keep it in step with `packageManager` in `package.json`, which CI
+# reads.
+COPY --from=oven/bun:1.5.0 /usr/local/bin/bun /usr/local/bin/bun
 
 # `ring`'s C core is compiled for wasm32 and gcc cannot emit it. Debian's clang
 # can, which is what `build-wasm.ts` looks for on PATH. `llvm` supplies
-# `llvm-ar`, since GNU `ar` does not understand wasm objects.
+# `llvm-ar`, since GNU `ar` does not understand wasm objects. git and ssh are
+# for visage, the view library of the web app: a private repo on GitHub.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends clang llvm \
+ && apt-get install -y --no-install-recommends clang llvm git openssh-client \
  && rm -rf /var/lib/apt/lists/*
+# GitHub's published host key (https://api.github.com/meta): the clone checks
+# the server against it.
+RUN echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' \
+    > /etc/ssh/ssh_known_hosts
 
 WORKDIR /app
 
@@ -66,10 +74,15 @@ COPY crates/ crates/
 
 # `packages/` comes along whole before the install: every member is named with
 # `workspace:*`, and `--frozen-lockfile` fails if a member's manifest is absent.
-# The cache mount keeps a re-run of the install cheap.
+# The cache mount keeps a re-run of the install cheap. The install reaches
+# visage over SSH through the agent of the build (`docker build --ssh
+# default`): this step sees the agent's socket only while it runs, and never
+# the key. The image keeps neither.
 COPY package.json bun.lock ./
 COPY packages/ packages/
 RUN --mount=type=cache,target=/root/.bun/install/cache \
+    --mount=type=ssh \
+    GIT_SSH_COMMAND='ssh -o StrictHostKeyChecking=yes' \
     bun install --frozen-lockfile
 
 # Named rather than `COPY . ./`: this set has to stay one-to-one with
@@ -94,7 +107,7 @@ RUN bun build ./scripts/serve.ts --target=bun --outfile=/app/out/scripts/serve.j
 # --------------------------------------------------------------------------
 # Stage 2: runtime.
 # --------------------------------------------------------------------------
-FROM oven/bun:1.4.2-slim AS runtime
+FROM oven/bun:1.5.0-slim AS runtime
 WORKDIR /app
 
 ENV PORT=3000

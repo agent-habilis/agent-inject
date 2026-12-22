@@ -7,7 +7,10 @@
  *   with its precompressed siblings, and 404s a name it does not have rather
  *   than answering with the SPA shell (which the browser would feed to
  *   `WebAssembly.instantiate` as `<!do…`).
- * - `/app/inject/<ticket>` and every other `/app/*` path get the SPA shell.
+ * - `/` gets the landing page, `index.html`.
+ * - `/app/inject/<ticket>` and every other `/app/*` path get the phone page,
+ *   `app/index.html`, rendered in the state every session starts in. Its
+ *   script reads the ticket from the address, or starts a session without one.
  *
  * `PORT` picks the port. `DIST_DIR` overrides the directory served.
  */
@@ -29,7 +32,7 @@ const APP_ROUTE = /^\/app(\/|$)/
 /** Bun names chunks `<name>-<hash>.<ext>`, so a far-future expiry is safe. */
 const HASHED = /-[a-z0-9]{8,}\.[a-z0-9]+$/
 const IMMUTABLE = { 'cache-control': 'public, max-age=31536000, immutable' }
-/** The shell names the current chunk graph, so it must never be cached. */
+/** A page names the current scripts, so it must never be cached. */
 const NO_CACHE = { 'cache-control': 'no-cache' }
 
 export function createFetch(root: URL = DIST_ROOT) {
@@ -68,7 +71,10 @@ export function createFetch(root: URL = DIST_ROOT) {
         return new Response(target, { headers: HASHED.test(pathname) ? IMMUTABLE : NO_CACHE })
       }
     }
-    if (pathname === '/' || APP_ROUTE.test(pathname)) {
+    if (pathname === '/') {
+      return new Response(file('/index.html'), { headers: { ...NO_CACHE, 'content-type': 'text/html;charset=utf-8' } })
+    }
+    if (APP_ROUTE.test(pathname)) {
       return new Response(shell, { headers: { ...NO_CACHE, 'content-type': 'text/html;charset=utf-8' } })
     }
     return new Response('Not Found', { status: 404 })
