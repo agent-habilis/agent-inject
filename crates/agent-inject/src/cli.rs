@@ -2,16 +2,16 @@
 //! the session saves into a fresh folder (see [`crate::session_dir`]).
 //! `agent-inject mcp`: serve the same to agent apps (see [`crate::mcp`]).
 //!
-//! stdout carries everything a person or a script reads: the URL, the QR
-//! code, and one absolute path per saved file. stderr carries errors only.
+//! stdout carries everything a person reads: the QR code, the link, and one
+//! absolute path per saved file. stderr carries errors only.
 
 use std::io::Write as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use agent_inject_proto::lookup::{LookupOpts, MAX_RELAY_LADDER, MAX_RELAY_URL_BYTES, RelayChoice};
 use agent_inject_proto::{Paths, Transport};
 use anyhow::{Context, Result, bail};
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{Parser, Subcommand};
 use habilis_network::iroh::RelayUrl;
 use habilis_network::protocol::Lookup;
 use habilis_network_iroh_webrtc_transport::IceConfig;
@@ -19,15 +19,6 @@ use habilis_network_iroh_webrtc_transport::IceConfig;
 use crate::serve::{ServeOpts, serve_with};
 use crate::util::output::{home_path, status_out};
 use crate::web::web_url;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, ValueEnum)]
-pub(crate) enum OutputFormat {
-    #[default]
-    Human,
-    /// One JSON object per line: `{"url":…,"qr":…,"dir":…}` first, then
-    /// `{"path":…}` per file.
-    Json,
-}
 
 /// One `--transport` entry, in habilis-network's names. Only the paths
 /// [`agent_inject_proto::transport`] has are valid.
@@ -82,11 +73,6 @@ pub(crate) struct Cli {
     /// `/tmp/agent-inject`. A directory named like a subcommand needs a path
     /// prefix, for example `./mcp`.
     dir: Option<PathBuf>,
-    #[arg(long, value_enum, default_value_t)]
-    output: OutputFormat,
-    /// Do not print the QR code.
-    #[arg(long)]
-    no_qr: bool,
     /// Serve on 127.0.0.1 only, with no relay. For tests.
     #[arg(long, hide = true, conflicts_with = "relay")]
     loopback: bool,
@@ -121,18 +107,22 @@ enum Command {
     },
 }
 
+/// Serve MCP, then exit now, not when the runtime's blocking pool is done: a
+/// stdin read would hold it.
+async fn serve_mcp(loopback: bool) -> ! {
+    let code = match crate::mcp::run(loopback).await {
+        Ok(()) => 0,
+        Err(error) => {
+            eprintln!("Error: {error:#}");
+            1
+        }
+    };
+    std::process::exit(code)
+}
+
 pub(crate) async fn run(cli: Cli) -> Result<()> {
     if let Some(Command::Mcp { loopback }) = cli.command {
-        // Exit now, not when the runtime's blocking pool is done: a stdin
-        // read would hold it.
-        let code = match crate::mcp::run(loopback).await {
-            Ok(()) => 0,
-            Err(error) => {
-                eprintln!("Error: {error:#}");
-                1
-            }
-        };
-        std::process::exit(code)
+        serve_mcp(loopback).await
     }
     let paths = Paths::narrow(
         cli.transport.contains(&Transport::WebRtc),
@@ -141,7 +131,7 @@ pub(crate) async fn run(cli: Cli) -> Result<()> {
     if cli.relay.len() > MAX_RELAY_LADDER {
         bail!("--relay takes at most {MAX_RELAY_LADDER} URLs");
     }
-    let dir = crate::session_dir::resolve(cli.dir.clone());
+    let dir = crate::session_dir::resolve(cli.dir);
     std::fs::create_dir_all(&dir).with_context(|| format!("create {}", dir.display()))?;
     let lookups = if cli.loopback {
         LookupOpts::loopback()
@@ -152,7 +142,7 @@ pub(crate) async fn run(cli: Cli) -> Result<()> {
             relay: if cli.relay.is_empty() {
                 RelayChoice::Pinned
             } else {
-                RelayChoice::Custom(cli.relay.clone())
+                RelayChoice::Custom(cli.relay)
             },
         }
     };
@@ -165,25 +155,25 @@ pub(crate) async fn run(cli: Cli) -> Result<()> {
     })
     .await?;
     let url = web_url(&session.ticket.encode(), paths);
-    announce(&cli, &session.dir, &url);
+    announce(&session.dir, &url);
 
-    let mut files = Vec::new();
+    let mut files = 0;
     let finished = session.finished();
     tokio::pin!(finished);
     loop {
         tokio::select! {
             saved = session.saved.recv() => {
                 let Some(path) = saved else { break };
-                print_saved(cli.output, &path);
-                files.push(path);
+                print_saved(&path);
+                files += 1;
             }
             () = &mut finished => {
                 // Every file the sender sent before done is already queued.
                 while let Ok(path) = session.saved.try_recv() {
-                    print_saved(cli.output, &path);
-                    files.push(path);
+                    print_saved(&path);
+                    files += 1;
                 }
-                print_done(cli.output, &session.dir, &files);
+                print_done(&session.dir, files);
                 break;
             }
             // No done line: a caller can tell "finished" from "stopped".
@@ -194,58 +184,29 @@ pub(crate) async fn run(cli: Cli) -> Result<()> {
     Ok(())
 }
 
-fn announce(cli: &Cli, dir: &std::path::Path, url: &str) {
-    let qr = if cli.no_qr {
-        None
-    } else {
-        crate::qr::render(url)
+fn announce(dir: &Path, url: &str) {
+    if let Some(code) = crate::qr::render(url) {
+        println!("{code}");
+    }
+    status_out("Open", url);
+    status_out("Saving", &format!("to {}", home_path(dir)));
+    status_out(
+        "Waiting",
+        "for files; press Done on the phone, or ctrl-c to stop",
+    );
+    let _ = std::io::stdout().flush();
+}
+
+fn print_saved(path: &Path) {
+    println!("{}", path.display());
+    let _ = std::io::stdout().flush();
+}
+
+fn print_done(dir: &Path, files: usize) {
+    let count = match files {
+        1 => "1 file".to_owned(),
+        count => format!("{count} files"),
     };
-    match cli.output {
-        // An agent runs this in the background, where nobody sees stdout, so
-        // the QR rides along for it to show.
-        OutputFormat::Json => {
-            let mut start = serde_json::json!({ "url": url, "dir": dir });
-            if let Some(qr) = qr {
-                start["qr"] = qr.into();
-            }
-            println!("{start}");
-        }
-        OutputFormat::Human => {
-            if let Some(code) = qr {
-                println!("{code}");
-            }
-            status_out("Open", url);
-            status_out("Saving", &format!("to {}", home_path(dir)));
-            status_out(
-                "Waiting",
-                "for files; press Done on the phone, or ctrl-c to stop",
-            );
-        }
-    }
-    let _ = std::io::stdout().flush();
-}
-
-fn print_saved(output: OutputFormat, path: &std::path::Path) {
-    match output {
-        OutputFormat::Json => println!("{}", serde_json::json!({ "path": path })),
-        OutputFormat::Human => println!("{}", path.display()),
-    }
-    let _ = std::io::stdout().flush();
-}
-
-fn print_done(output: OutputFormat, dir: &std::path::Path, files: &[PathBuf]) {
-    match output {
-        OutputFormat::Json => println!(
-            "{}",
-            serde_json::json!({ "done": { "dir": dir, "files": files } })
-        ),
-        OutputFormat::Human => {
-            let count = match files.len() {
-                1 => "1 file".to_owned(),
-                count => format!("{count} files"),
-            };
-            status_out("Done", &format!("{count} in {}", home_path(dir)));
-        }
-    }
+    status_out("Done", &format!("{count} in {}", home_path(dir)));
     let _ = std::io::stdout().flush();
 }
