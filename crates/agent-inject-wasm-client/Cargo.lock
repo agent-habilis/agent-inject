@@ -173,9 +173,9 @@ dependencies = [
 
 [[package]]
 name = "async-trait"
-version = "0.1.91"
+version = "0.1.92"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ae36dc4177970ef04fde5178d3e2429882def40e57a451f919c098f72baa6cec"
+checksum = "82f6aeea286b8eb4dd3431a1be1b59d290ace00f5bfd8e2a159bc2a05e2c1667"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1041,7 +1041,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1337,8 +1337,8 @@ dependencies = [
 
 [[package]]
 name = "habilis-network"
-version = "0.8.4"
-source = "git+https://github.com/agent-habilis/habilis-network?rev=a9fca8947ad4be32bdf5dc8b701395218c01539e#a9fca8947ad4be32bdf5dc8b701395218c01539e"
+version = "0.9.5"
+source = "git+https://github.com/agent-habilis/habilis-network?rev=3c367d2a42d288db82a11bfe1683b24f2db94dc5#3c367d2a42d288db82a11bfe1683b24f2db94dc5"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1354,7 +1354,6 @@ dependencies = [
  "habilis-network-util",
  "iroh",
  "iroh-gossip",
- "iroh-relay",
  "memchr",
  "n0-future",
  "netdev",
@@ -1372,8 +1371,8 @@ dependencies = [
 
 [[package]]
 name = "habilis-network-chunks"
-version = "0.8.4"
-source = "git+https://github.com/agent-habilis/habilis-network?rev=a9fca8947ad4be32bdf5dc8b701395218c01539e#a9fca8947ad4be32bdf5dc8b701395218c01539e"
+version = "0.9.5"
+source = "git+https://github.com/agent-habilis/habilis-network?rev=3c367d2a42d288db82a11bfe1683b24f2db94dc5#3c367d2a42d288db82a11bfe1683b24f2db94dc5"
 dependencies = [
  "blake3",
  "js-sys",
@@ -1385,8 +1384,8 @@ dependencies = [
 
 [[package]]
 name = "habilis-network-doc"
-version = "0.8.4"
-source = "git+https://github.com/agent-habilis/habilis-network?rev=a9fca8947ad4be32bdf5dc8b701395218c01539e#a9fca8947ad4be32bdf5dc8b701395218c01539e"
+version = "0.9.5"
+source = "git+https://github.com/agent-habilis/habilis-network?rev=3c367d2a42d288db82a11bfe1683b24f2db94dc5#3c367d2a42d288db82a11bfe1683b24f2db94dc5"
 dependencies = [
  "bs58",
  "habilis-network-chunks",
@@ -1399,16 +1398,16 @@ dependencies = [
 
 [[package]]
 name = "habilis-network-iroh-transport-util"
-version = "0.8.4"
-source = "git+https://github.com/agent-habilis/habilis-network?rev=a9fca8947ad4be32bdf5dc8b701395218c01539e#a9fca8947ad4be32bdf5dc8b701395218c01539e"
+version = "0.9.5"
+source = "git+https://github.com/agent-habilis/habilis-network?rev=3c367d2a42d288db82a11bfe1683b24f2db94dc5#3c367d2a42d288db82a11bfe1683b24f2db94dc5"
 dependencies = [
  "iroh",
 ]
 
 [[package]]
 name = "habilis-network-iroh-webrtc-transport"
-version = "0.8.4"
-source = "git+https://github.com/agent-habilis/habilis-network?rev=a9fca8947ad4be32bdf5dc8b701395218c01539e#a9fca8947ad4be32bdf5dc8b701395218c01539e"
+version = "0.9.5"
+source = "git+https://github.com/agent-habilis/habilis-network?rev=3c367d2a42d288db82a11bfe1683b24f2db94dc5#3c367d2a42d288db82a11bfe1683b24f2db94dc5"
 dependencies = [
  "anyhow",
  "bytes",
@@ -1421,6 +1420,7 @@ dependencies = [
  "n0-future",
  "n0-watcher",
  "noq-udp",
+ "num-traits",
  "rand 0.9.5",
  "serde",
  "str0m",
@@ -1434,8 +1434,8 @@ dependencies = [
 
 [[package]]
 name = "habilis-network-logging"
-version = "0.8.4"
-source = "git+https://github.com/agent-habilis/habilis-network?rev=a9fca8947ad4be32bdf5dc8b701395218c01539e#a9fca8947ad4be32bdf5dc8b701395218c01539e"
+version = "0.9.5"
+source = "git+https://github.com/agent-habilis/habilis-network?rev=3c367d2a42d288db82a11bfe1683b24f2db94dc5#3c367d2a42d288db82a11bfe1683b24f2db94dc5"
 dependencies = [
  "habilis-network-protocol",
  "habilis-network-util",
@@ -1444,8 +1444,8 @@ dependencies = [
 
 [[package]]
 name = "habilis-network-protocol"
-version = "0.8.4"
-source = "git+https://github.com/agent-habilis/habilis-network?rev=a9fca8947ad4be32bdf5dc8b701395218c01539e#a9fca8947ad4be32bdf5dc8b701395218c01539e"
+version = "0.9.5"
+source = "git+https://github.com/agent-habilis/habilis-network?rev=3c367d2a42d288db82a11bfe1683b24f2db94dc5#3c367d2a42d288db82a11bfe1683b24f2db94dc5"
 dependencies = [
  "anyhow",
  "argon2",
@@ -1469,9 +1469,10 @@ dependencies = [
 
 [[package]]
 name = "habilis-network-util"
-version = "0.8.4"
-source = "git+https://github.com/agent-habilis/habilis-network?rev=a9fca8947ad4be32bdf5dc8b701395218c01539e#a9fca8947ad4be32bdf5dc8b701395218c01539e"
+version = "0.9.5"
+source = "git+https://github.com/agent-habilis/habilis-network?rev=3c367d2a42d288db82a11bfe1683b24f2db94dc5#3c367d2a42d288db82a11bfe1683b24f2db94dc5"
 dependencies = [
+ "serde",
  "tokio",
  "tracing",
  "vergen-gitcl",
@@ -1905,7 +1906,7 @@ dependencies = [
 [[package]]
 name = "iroh"
 version = "1.0.3"
-source = "git+https://github.com/agent-habilis/iroh?rev=4a15f17f8381a628cb7beb0edd64c7838808aede#4a15f17f8381a628cb7beb0edd64c7838808aede"
+source = "git+https://github.com/agent-habilis/iroh?rev=5d1260f7de2a68c5aeb6ffde47e8c38ecadf3ae7#5d1260f7de2a68c5aeb6ffde47e8c38ecadf3ae7"
 dependencies = [
  "backon",
  "blake3",
@@ -1955,7 +1956,7 @@ dependencies = [
 [[package]]
 name = "iroh-base"
 version = "1.0.3"
-source = "git+https://github.com/agent-habilis/iroh?rev=4a15f17f8381a628cb7beb0edd64c7838808aede#4a15f17f8381a628cb7beb0edd64c7838808aede"
+source = "git+https://github.com/agent-habilis/iroh?rev=5d1260f7de2a68c5aeb6ffde47e8c38ecadf3ae7#5d1260f7de2a68c5aeb6ffde47e8c38ecadf3ae7"
 dependencies = [
  "curve25519-dalek",
  "data-encoding",
@@ -1973,7 +1974,7 @@ dependencies = [
 [[package]]
 name = "iroh-dns"
 version = "1.0.3"
-source = "git+https://github.com/agent-habilis/iroh?rev=4a15f17f8381a628cb7beb0edd64c7838808aede#4a15f17f8381a628cb7beb0edd64c7838808aede"
+source = "git+https://github.com/agent-habilis/iroh?rev=5d1260f7de2a68c5aeb6ffde47e8c38ecadf3ae7#5d1260f7de2a68c5aeb6ffde47e8c38ecadf3ae7"
 dependencies = [
  "arc-swap",
  "cfg_aliases",
@@ -1996,7 +1997,7 @@ dependencies = [
 [[package]]
 name = "iroh-gossip"
 version = "0.103.0"
-source = "git+https://github.com/agent-habilis/iroh-gossip?rev=684f0b46de9492b7882a6d47dad47446e89bc04a#684f0b46de9492b7882a6d47dad47446e89bc04a"
+source = "git+https://github.com/agent-habilis/iroh-gossip?rev=e7a7120de7de78174d41f3870bffa7c2f0e6c95b#e7a7120de7de78174d41f3870bffa7c2f0e6c95b"
 dependencies = [
  "blake3",
  "bytes",
@@ -2049,7 +2050,7 @@ dependencies = [
 [[package]]
 name = "iroh-relay"
 version = "1.0.3"
-source = "git+https://github.com/agent-habilis/iroh?rev=4a15f17f8381a628cb7beb0edd64c7838808aede#4a15f17f8381a628cb7beb0edd64c7838808aede"
+source = "git+https://github.com/agent-habilis/iroh?rev=5d1260f7de2a68c5aeb6ffde47e8c38ecadf3ae7#5d1260f7de2a68c5aeb6ffde47e8c38ecadf3ae7"
 dependencies = [
  "blake3",
  "bytes",
@@ -2603,9 +2604,9 @@ dependencies = [
 
 [[package]]
 name = "noq-udp"
-version = "1.1.0"
+version = "1.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bde7a5d5102f1cff03d482240f0ed20551661f63663620f4b26112ed751165e9"
+checksum = "1ef64126fa6c095c0f5afb2d06d24c94e468208bff4008225980840c7add6fe3"
 dependencies = [
  "cfg_aliases",
  "libc",
@@ -2620,7 +2621,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3385,7 +3386,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3504,7 +3505,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5b55fb86dfd3a2f5f76ea78310a88f96c4ea21a3031f8d212443d56123fd0521"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4561,7 +4562,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

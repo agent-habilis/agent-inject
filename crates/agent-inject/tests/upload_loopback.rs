@@ -125,7 +125,7 @@ async fn zero_byte_file_is_saved() {
         .unwrap();
     assert_eq!(response.status, Status::Ok);
     let saved = session.saved.recv().await.unwrap();
-    assert!(std::fs::read(saved).unwrap().is_empty());
+    assert_eq!(std::fs::read(saved).unwrap(), [] as [u8; 0]);
     session.shutdown().await;
 }
 

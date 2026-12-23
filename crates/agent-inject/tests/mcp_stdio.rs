@@ -123,7 +123,7 @@ async fn a_session_goes_from_start_to_done() {
     assert!(refused, "no session yet");
 
     let started = client.ok("start_inject", json!({})).await;
-    assert!(!started["qr"].as_str().unwrap().is_empty());
+    assert_ne!(started["qr"].as_str().unwrap(), "");
     let again = client.ok("start_inject", json!({})).await;
     assert_eq!(again["link"], started["link"], "the open session, again");
 

@@ -108,6 +108,10 @@ impl InjectServer {
     }
 }
 
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "the macro writes the async functions of the trait"
+)]
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for InjectServer {
     fn get_info(&self) -> ServerConfig {
