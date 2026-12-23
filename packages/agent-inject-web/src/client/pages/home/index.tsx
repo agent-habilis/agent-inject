@@ -13,7 +13,7 @@ import { APP_BASE } from '../../utils/ticket/index.ts'
 
 const STEPS = [
   { label: 'Install the binary', command: 'cargo install --git https://github.com/agent-habilis/agent-inject agent-inject' },
-  { label: 'Add the MCP server to your agent', command: 'claude mcp add --scope user agent-inject -- agent-inject mcp' },
+  { label: 'Add it to your agent apps', command: 'agent-inject plug' },
   { label: 'Or receive files yourself', command: 'agent-inject ~/inbox' },
 ]
 
@@ -38,7 +38,7 @@ const FEATURES = [
     title: 'Built for agents',
     text: 'The agent gets a tool to open a session, and the path of every file you send.',
   },
-  { icon: 'puzzle', title: 'MCP', text: ['', 'agent-inject mcp', ' works with Claude Code, Claude Desktop, Codex, Cursor and any other MCP client.'] },
+  { icon: 'puzzle', title: 'MCP', text: ['', 'agent-inject mcp', ' works with Claude Code, Codex, Cursor and any other MCP client.'] },
 ] as const
 
 const hidden = { 'aria-hidden': 'true' }
@@ -121,7 +121,8 @@ export const HomePage = component(function* HomePage() {
             ))}
           </ol>
           <div class="quiet">
-            Any MCP client works: its command is <code>agent-inject mcp</code>.
+            <code>plug</code> sets up Claude Code, Codex, agy, Claude Desktop, pi, Cursor and opencode. Any other MCP client
+            works too: its command is <code>agent-inject mcp</code>.
           </div>
         </section>
 
