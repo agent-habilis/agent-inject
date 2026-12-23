@@ -6,6 +6,7 @@
 
 use std::sync::Arc;
 
+use crate::relay_identity::relay_mode_of;
 use agent_inject_proto::invite::SEED_LEN;
 use agent_inject_proto::lookup::RelayChoice;
 use agent_inject_proto::{
@@ -22,6 +23,7 @@ use habilis_network_iroh_webrtc_transport::{
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
 
+mod relay_identity;
 mod upload;
 
 /// How long to wait for the upload connection to select a path.
@@ -185,7 +187,7 @@ fn signal_relay_mode(choice: &RelayChoice, overrides: &[String]) -> Result<Relay
                 .map_err(|error| err(&format!("relay URL {raw}"), &error))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(RelayMode::custom(urls))
+    Ok(relay_mode_of(urls))
 }
 
 async fn connect_any(
@@ -466,8 +468,8 @@ async fn wait_ms(millis: i32) {
 fn relay_mode(choice: &RelayChoice) -> RelayMode {
     match choice {
         RelayChoice::Disabled => RelayMode::Disabled,
-        RelayChoice::Pinned => RelayMode::custom(pinned_ladder()),
-        RelayChoice::Custom(ladder) => RelayMode::custom(ladder.iter().cloned()),
+        RelayChoice::Pinned => relay_mode_of(pinned_ladder()),
+        RelayChoice::Custom(ladder) => relay_mode_of(ladder.iter().cloned()),
     }
 }
 

@@ -222,6 +222,17 @@ An option that is not valid stops the command or the page with the reason.
 The transport is iroh QUIC over a WebRTC data channel, through
 [habilis-network](https://github.com/agent-habilis/habilis-network).
 
+## Relay identity
+
+agent-inject tells our relays which app connects. The program and the page both
+send `agent-inject/<version> habilis-network/<version>` as the auth token of the
+connection to a relay under `agent-habilis.com`, so that the operator can count
+clients by app and version. The token is not a secret and gives no access. The
+n0 relays and a relay of your own (`--relay`) get none.
+
+To send nothing, set `DO_NOT_TRACK=1`, and turn on the "Do Not Track" setting of
+the browser for the page.
+
 ## License
 
 MIT

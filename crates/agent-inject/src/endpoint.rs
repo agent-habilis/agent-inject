@@ -11,6 +11,8 @@ use habilis_network::iroh::endpoint::{PortmapperConfig, presets};
 use habilis_network::iroh::{Endpoint, RelayMode, SecretKey};
 use habilis_network_iroh_webrtc_transport::WebRtcHandle;
 
+use crate::relay_identity::relay_mode_of;
+
 /// Build an endpoint pinned to `key`.
 ///
 /// A loopback session makes zero external network calls: bound to
@@ -50,8 +52,8 @@ pub(crate) async fn build_endpoint(
 fn relay_mode(choice: &RelayChoice) -> RelayMode {
     match choice {
         RelayChoice::Disabled => RelayMode::Disabled,
-        RelayChoice::Custom(ladder) => RelayMode::custom(ladder.iter().cloned()),
-        RelayChoice::Pinned => RelayMode::custom(pinned_ladder()),
+        RelayChoice::Custom(ladder) => relay_mode_of(ladder.iter().cloned()),
+        RelayChoice::Pinned => relay_mode_of(pinned_ladder()),
     }
 }
 

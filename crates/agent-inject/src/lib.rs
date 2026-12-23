@@ -10,6 +10,7 @@ pub(crate) mod handlers;
 pub(crate) mod mcp;
 pub(crate) mod qr;
 pub(crate) mod receive;
+pub(crate) mod relay_identity;
 pub(crate) mod serve;
 pub(crate) mod session_dir;
 pub(crate) mod util;
