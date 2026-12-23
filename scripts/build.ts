@@ -1,47 +1,126 @@
 /**
- * Production bundle for the web app into `dist/`.
+ * Production bundle for the web app into `dist/`, as agent-tunnel's
+ * web/src/server/build.ts: the pages are rendered to HTML ahead of time, and
+ * each page's script hydrates only its client components.
  *
- * The wasm is written under a content-addressed name so a CDN or browser
- * cannot serve yesterday's build under today's URL. See `wasm-asset.ts`.
+ * - `dist/index.html`: the landing page, at `/`.
+ * - `dist/app/index.html`: the phone page, for every `/app/*` path.
+ * - `dist/home.js`, `dist/app.js` and their chunks, at the root.
+ * - `dist/visage.css` (the design system), `site.css` and `app.css`.
+ * - `dist/wasm/…`: the wasm under a content-addressed name, so a CDN or
+ *   browser cannot serve yesterday's build under today's URL. See
+ *   `wasm-asset.ts`.
  */
 
+import { mkdir, rm } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
 import { buildWasm } from './build-wasm.ts'
-import { APP_HTML } from './entrypoints.ts'
 import { brotli, wasmAsset, writeWasmPath } from './wasm-asset.ts'
 
-await Bun.$`rm -rf dist`
+const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url))
+/** The web package: its tsconfig.json has the JSX and visage-dom of the components. */
+const WEB = path.join(REPO_ROOT, 'packages', 'agent-inject-web')
+const STATIC = path.join(WEB, 'src', 'static')
 
-// Every build: cargo is incremental, and bundling yesterday's wasm after a
-// Rust edit is the staleness the content-addressed name exists to prevent.
-await buildWasm()
-
-// Before the bundle: `agent-inject-wasm` imports the generated path.
-const asset = await wasmAsset()
-await writeWasmPath(asset)
-
-const result = await Bun.build({
-  entrypoints: [APP_HTML],
-  outdir: './dist/app',
-  minify: true,
-  target: 'browser',
-})
-if (!result.success) {
-  for (const log of result.logs) console.error(log)
-  process.exit(1)
+/** What src/server/render-pages.tsx writes. */
+interface Rendered {
+  pages: { home: string; app: string }
+  scripts: { home: string; app: string }
+  chunks: Record<string, string>
 }
 
-await Bun.write(`./dist${asset.path}`, asset.bytes)
-await Bun.write(`./dist${asset.path}.br`, await brotli(asset.bytes))
-await Bun.write(`./dist${asset.path}.gz`, Bun.gzipSync(asset.bytes, { level: 9 }))
+function isTexts(value: unknown): value is Record<string, string> {
+  return typeof value === 'object' && value !== null && Object.values(value).every((text) => typeof text === 'string')
+}
 
-// Bun writes chunk URLs relative to the page, but the SPA shell answers every
-// route: under `/app/inject/<ticket>` a `./chunk-…` would resolve to
-// `/app/inject/chunk-…` and 404. Every chunk sits at the root of `dist/app/`.
-for (const output of result.outputs) {
-  if (output.path.endsWith('.html')) {
-    const html = await Bun.file(output.path).text()
-    await Bun.write(output.path, html.replace(/(src|href)="(?:\.\.?\/)+/g, '$1="/app/'))
+function isRendered(value: unknown): value is Rendered {
+  if (typeof value !== 'object' || value === null) return false
+  if (!('pages' in value) || !('scripts' in value) || !('chunks' in value)) return false
+  const { pages, scripts, chunks } = value
+  return isTexts(pages) && isTexts(scripts) && isTexts(chunks) && 'home' in pages && 'app' in pages && 'home' in scripts && 'app' in scripts
+}
+
+/**
+ * The HTML of the pages and the script of each. In a child process run from
+ * the web package: Bun reads the tsconfig of the directory it starts in, and
+ * that one has the JSX and the `visage-dom` paths of the components.
+ */
+async function rendered(): Promise<Rendered> {
+  const child = Bun.spawn([process.execPath, path.join(WEB, 'src', 'server', 'render-pages.tsx')], {
+    cwd: WEB,
+    stdout: 'pipe',
+    stderr: 'inherit',
+  })
+  const [out, code] = await Promise.all([new Response(child.stdout).text(), child.exited])
+  if (code !== 0) throw new Error('the pages did not render')
+  const parsed: unknown = JSON.parse(out)
+  if (!isRendered(parsed)) throw new Error('the pages rendered to an unknown shape')
+  return parsed
+}
+
+const text = (name: string) => Bun.file(path.join(STATIC, name)).text()
+
+/**
+ * A stylesheet with each `url("/icons/<name>.svg")` inlined as a data URL, as
+ * agent-tunnel's home.css. An icon is a CSS mask, and a mask that has to be
+ * fetched again draws nothing until the answer comes: a restyle made the icons
+ * blink. Inlined, they are in memory.
+ */
+async function withIcons(name: string): Promise<string> {
+  const css = await text(name)
+  const names = [...new Set([...css.matchAll(/url\("\/icons\/([\w-]+\.svg)"\)/g)].map((match) => match[1]!))]
+  const inlined = new Map(
+    await Promise.all(
+      names.map(async (icon) => {
+        const svg = (await text(`icons/${icon}`))
+          .replace(/<!--.*?-->/gs, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+        return [icon, `url("data:image/svg+xml,${encodeURIComponent(svg)}")`] as const
+      }),
+    ),
+  )
+  return css.replace(/url\("\/icons\/([\w-]+\.svg)"\)/g, (_, icon: string) => inlined.get(icon)!)
+}
+
+/**
+ * Write the site into `out`. `wasm: false` skips the cargo build, for a dev
+ * rebuild after a change of the pages only; the binary must already be built.
+ */
+export async function buildSite(out: string, { wasm = true }: { wasm?: boolean } = {}): Promise<string[]> {
+  await rm(out, { recursive: true, force: true })
+  // Every build: cargo is incremental, and bundling yesterday's wasm after a
+  // Rust edit is the staleness the content-addressed name exists to prevent.
+  if (wasm) await buildWasm()
+  // Before the render: `agent-inject-wasm` imports the generated path.
+  const asset = await wasmAsset()
+  await writeWasmPath(asset)
+
+  const { pages, scripts, chunks } = await rendered()
+  const page = async (name: string, app: string) => (await text(name)).replace('{{APP}}', app)
+  const files: Record<string, string | Uint8Array> = {
+    'index.html': await page('home.html', pages.home),
+    'app/index.html': await page('app.html', pages.app),
+    'home.js': scripts.home,
+    'app.js': scripts.app,
+    ...chunks,
+    'visage.css': await Bun.file(path.join(WEB, 'vendor', 'visage', 'system.css')).text(),
+    'site.css': await withIcons('site.css'),
+    'app.css': await withIcons('app.css'),
+    'favicon.svg': await text('favicon.svg'),
+    [asset.path.slice(1)]: asset.bytes,
+    [`${asset.path.slice(1)}.br`]: await brotli(asset.bytes),
+    [`${asset.path.slice(1)}.gz`]: Bun.gzipSync(asset.bytes, { level: 9 }),
   }
-  console.log(`  ${output.path}`)
+  await mkdir(out, { recursive: true })
+  await Promise.all(Object.entries(files).map(([name, body]) => Bun.write(path.join(out, name), body)))
+  return Object.keys(files)
 }
-console.log(`  dist${asset.path} (+.br, +.gz)`)
+
+if (import.meta.main) {
+  const out = path.join(REPO_ROOT, 'dist')
+  const written = await buildSite(out)
+  for (const name of written) console.log(`  dist/${name}`)
+}

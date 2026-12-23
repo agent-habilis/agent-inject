@@ -75,9 +75,11 @@ pub(crate) fn run(sh: &Shell, opts: &Options) -> TaskOutcome {
     let platform = opts.platform.as_str();
 
     output::status("Building", &format!("{pinned} ({platform})"));
+    // `--ssh default`: the image's `bun install` fetches visage, a private
+    // repo, through this machine's SSH agent. The image keeps no key.
     cmd!(
         sh,
-        "docker build --platform {platform} -t {pinned} -t {latest} ."
+        "docker build --ssh default --platform {platform} -t {pinned} -t {latest} ."
     )
     .run()?;
 

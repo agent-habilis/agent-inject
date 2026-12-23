@@ -8,7 +8,7 @@ use agent_inject::test_support::{
     Paths, ServeOpts, Session, finish, loopback_sender, serve_with, upload,
 };
 use agent_inject_proto::lookup::LookupOpts;
-use agent_inject_proto::{Accept, RequestHeader, Status, UPLOAD_ALPN, WEBRTC_SIGNAL_ALPN};
+use agent_inject_proto::{RequestHeader, Status, UPLOAD_ALPN, WEBRTC_SIGNAL_ALPN};
 use habilis_network::iroh::Endpoint;
 use habilis_network::iroh::endpoint::Connection;
 use habilis_network_iroh_webrtc_transport::IceConfig;
@@ -22,9 +22,9 @@ async fn session_with(dir: &Path, paths: Paths) -> Session {
     serve_with(ServeOpts {
         dir: dir.to_owned(),
         lookups: LookupOpts::loopback(),
-        accept: Accept::Any,
         ice: IceConfig::host_only(),
         paths,
+        invite: None,
     })
     .await
     .expect("serve")

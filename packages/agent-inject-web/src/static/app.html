@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- The phone page: a phone is the screen it is made for, so the iOS scale on every device. -->
+<html lang="en" data-scale="ios">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <title>agent-inject</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/visage.css" />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <!-- The build renders the page into this, in the state every session
+         starts in (src/server/render-pages.tsx); the script takes it over and
+         reads the ticket from the address. -->
+    <div class="site" id="app-root">{{APP}}</div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

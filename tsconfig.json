@@ -1,9 +1,17 @@
 // Not a type-checking program — every package under `packages/` owns its own,
 // and `bun run typecheck` runs them through `--filter '*'`. This file exists so
-// tools that look for a tsconfig at the repo root find the JSX settings:
-// `bun test` reads `jsxImportSource` from here to resolve `visage-dom/jsx-dev-runtime`,
-// and without it every `.tsx` test falls back to React and fails to resolve.
+// tools that look for a tsconfig at the repo root find the JSX settings and the
+// `visage-dom` paths: `bun test` reads them from here to resolve
+// `visage-dom/jsx-dev-runtime`, which lives in the web package's `visage` git
+// dependency (packages/agent-inject-web/tsconfig.json has the same paths).
 {
   "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "visage-dom": ["./packages/agent-inject-web/node_modules/visage/packages/visage-dom/src/index.ts"],
+      "visage-dom/*": ["./packages/agent-inject-web/node_modules/visage/packages/visage-dom/src/*/index.ts"],
+      "visage-router": ["./packages/agent-inject-web/node_modules/visage/packages/visage-router/src/index.ts"]
+    }
+  },
   "files": []
 }

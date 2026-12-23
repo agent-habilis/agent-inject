@@ -1,0 +1,451 @@
+/* The site styles of both pages, the landing page at `/` and the phone page
+   under `/app`, on the visage design system (vendor/visage/system.css).
+   Taken from agent-tunnel's web/src/static/home.css (3c45d73): its glass, its
+   site bar, hero, install steps, section heads, footer and toast, without its
+   dashboard. app.css adds the phone page's own. */
+
+/* The accent: visage's purple, dimmed, where agent-tunnel keeps the blue.
+   --accent fills, under white; --accent-soft is text and symbols on a dark
+   card. Mixed from the name, so both follow visage's high-contrast colors.
+   favicon.svg has the fill written out. */
+:root {
+  --accent: color-mix(in srgb, var(--purple) 62%, black);
+  --accent-soft: color-mix(in srgb, var(--purple) 50%, rgb(190 190 200));
+  --focus: var(--accent-soft);
+}
+/* Links are text on a dark card. */
+:is(.prose, .lead, .note, .empty) a:not([class]) {
+  color: var(--accent-soft);
+}
+[data-hue='accent'] {
+  --hue: var(--accent);
+}
+.brand-badge {
+  background: var(--accent);
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 96px;
+}
+/* No zoom on a double tap, as an app: a tap acts at once, and pinch still zooms.
+   On every element: a browser takes it from the tapped element up to its
+   nearest scroller only, not from the root. */
+*,
+*::before,
+*::after {
+  touch-action: manipulation;
+}
+
+/* Floating layers (the site bar, the toast, the dialog, a tooltip) have no
+   drop shadow: the glass and its edge set them off the page. */
+/* An empty shadow, not `none`: visage lists it after the edge, and `none` in
+   a list voids the whole box-shadow, the edge too. */
+:root {
+  --glass-shadow: 0 0 transparent;
+}
+
+/* Glass as Apple's Liquid Glass in the dark (iOS 26's keyboard bar): a
+   dark fill, darker than the cards so the content carries the page, clear
+   enough to take the colour behind it (blur 12px, saturate 200%), and a rim
+   of light all round that is brighter along the top and the bottom than at
+   the sides, as a bevel catches it. No sheen across the fill.
+   Its refraction (backdrop-filter: url(#svg)) renders in Chromium only
+   (WebKit bug 245510), so not on any iPhone: left out. */
+:root {
+  --glass-fill: color-mix(in srgb, var(--bg) 64%, transparent);
+  --glass-fill-thick: color-mix(in srgb, var(--bg) 82%, transparent);
+  --glass-blur: blur(12px) saturate(200%);
+  /* The rim is drawn by ::before (below); the edge keeps a soft glow inside it. */
+  --glass-edge: inset 0 1px 2px rgb(255 255 255 / 0.06), inset 0 -1px 2px rgb(255 255 255 / 0.04);
+  --glass-rim: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.18),
+    rgb(255 255 255 / 0.07) 30%,
+    rgb(255 255 255 / 0.06) 70%,
+    rgb(255 255 255 / 0.1)
+  );
+}
+/* The rim: a 1px ring of the gradient, masked to the border box less the
+   padding box (mask-composite: exclude, -webkit-mask-composite: xor in
+   older Safari). */
+.sitebar-box,
+.toast {
+  position: relative;
+}
+.sitebar-box::before,
+.toast::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--glass-rim);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+/* Solid again where visage makes it solid, which the tokens above override. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --glass-fill: var(--bg);
+    --glass-fill-thick: var(--bg);
+    --glass-blur: none;
+  }
+}
+.tooltip {
+  box-shadow: inset 0 0 0 0.5px var(--label4);
+}
+/* No text selection, as in an app: a long press or a drag selects nothing.
+   A component that needs it turns it on, as the fields do here. */
+html {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+[contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.site {
+  --pad: 28px;
+}
+@media (max-width: 639px) {
+  .site {
+    --pad: 20px;
+  }
+}
+
+/* The site bar: the links fold away when the capsule gets narrow. */
+.sitebar {
+  container-type: inline-size;
+}
+
+/* The gap from the top, as on every other screen. visage adds the top safe area,
+   but in a Safari tab that is not 0 only when iPadOS folds its toolbar into
+   the small address pill, and the bar then drops by about 40pt: the page never
+   goes under the clock in a tab. On the home screen it does, so keep it there. */
+:root {
+  --sitebar-top: var(--gap);
+}
+@media (display-mode: standalone) {
+  :root {
+    --sitebar-top: calc(var(--gap) + env(safe-area-inset-top));
+  }
+}
+.sitebar {
+  padding-top: var(--sitebar-top);
+}
+/* From the top of the page to the first card: the bar, and a gap over and under it. */
+:root {
+  --sitebar-block: calc(var(--sitebar-top) + var(--bar-h) + var(--gap));
+}
+/* The same space under the bar as over it, on every page: the grid's gap, and
+   no padding of its own under it. */
+.sitebar {
+  padding-bottom: 0;
+}
+@container (max-width: 520px) {
+  .sitebar-links {
+    display: none;
+  }
+}
+
+/* Icons: Lucide (src/static/icons/) in place of the SF Symbols of visage,
+   which a public site cannot ship. The same mask classes: they take the text colour. */
+.i-syringe { --i: url("/icons/syringe.svg"); }
+.i-network { --i: url("/icons/network.svg"); }
+.i-lock { --i: url("/icons/lock.svg"); }
+.i-globe { --i: url("/icons/globe.svg"); }
+.i-camera { --i: url("/icons/camera.svg"); }
+.i-image { --i: url("/icons/image.svg"); }
+.i-file { --i: url("/icons/file.svg"); }
+.i-file-check { --i: url("/icons/file-check.svg"); }
+.i-bot { --i: url("/icons/bot.svg"); }
+.i-puzzle { --i: url("/icons/puzzle.svg"); }
+.i-qr-code { --i: url("/icons/qr-code.svg"); }
+.i-send { --i: url("/icons/send.svg"); }
+.i-refresh { --i: url("/icons/refresh-cw.svg"); }
+.i-copy { --i: url("/icons/copy.svg"); }
+.i-check { --i: url("/icons/check.svg"); }
+.i-alert { --i: url("/icons/circle-alert.svg"); }
+
+/* A card's symbol: dim, the soft accent on a tint of itself. The one bright
+   circle is the brand's. */
+:is(.feature, .add-card, .agent-prompt) .i-badge[data-hue] {
+  background: color-mix(in srgb, var(--accent-soft) 18%, transparent);
+  color: var(--accent-soft);
+}
+
+/* Hero. */
+/* The bar and the hero fit the screen: the hero's top is the bar and a gap
+   on each side of it down (--sitebar-block), and 1 gap stays under it. The
+   room between the title and the lead is responsive: a spacer row, the only
+   gap, is space-8, the largest step, and shrinks to nothing on a short
+   screen. svh, the height with the toolbars shown, so the hero does not
+   jump when Safari folds them. Its min-content wins over the cap: a screen
+   too short for the hero lets it grow rather than spill. */
+.card.hero {
+  display: grid;
+  grid-template-rows: auto minmax(0, var(--space-8)) auto;
+  max-height: calc(100svh - var(--sitebar-block) - var(--gap));
+  min-height: min-content;
+}
+.hero > .hero-body {
+  grid-row: 3;
+}
+.hero .poster {
+  font-size: clamp(3.5rem, 13cqi, 7.5rem);
+  line-height: 0.95;
+}
+/* The title's box is its letters: from the top of the first line's to the
+   baseline of the last, so the mark beside it (row--top) lines up with
+   the text, not with the space around it. */
+.hero .poster {
+  text-box: trim-both cap alphabetic;
+}
+.hero .lead {
+  font-size: var(--size-title3);
+  line-height: 1.35;
+  color: var(--text-quiet);
+  max-width: 34ch;
+}
+/* The lead and the buttons are 2 thoughts: more room than the stack's gap. */
+.hero-body {
+  gap: var(--space-6);
+}
+/* The mark: as tall as the title's 2 lines, from the top of the first
+   to the baseline of the second (a line, 0.95em, and a cap height), the
+   symbol half of it. In the title's font and size, so the 2 grow together. */
+.hero-mark {
+  font: inherit;
+  font-size: clamp(3.5rem, 13cqi, 7.5rem);
+  font-weight: 700;
+  width: calc(0.95em + 1cap);
+  height: calc(0.95em + 1cap);
+  background: var(--accent);
+  color: var(--label);
+}
+.hero-mark .i {
+  width: 50%;
+  height: 50%;
+}
+
+/* The copy buttons, inverted: white, the symbol or word in the colour of the card. */
+.field > .icon-btn,
+.field > .btn {
+  background: var(--label);
+  color: var(--surface-card);
+}
+@media (hover: hover) {
+  .field > .icon-btn:hover,
+  .field > .btn:hover {
+    background: color-mix(in srgb, var(--label) 85%, var(--surface-card));
+    color: var(--surface-card);
+  }
+}
+/* visage clips the text of a field (overflow: hidden, for the ellipsis) at
+   line-height 1, which cuts the descenders of g, j, p, y. Room below the line. */
+.field .mono {
+  line-height: 1.4;
+}
+
+/* Install steps. */
+/* The install card spaces its parts as a feature card does (visage: space-6). */
+.install {
+  gap: var(--space-6);
+}
+.steps {
+  display: grid;
+  gap: var(--space-4);
+}
+.steps > li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+.steps > li > .field {
+  grid-column: 1 / -1;
+}
+/* The number is a circle that fits its 28px column: .num pads it to 33px,
+   which pushed it past the column, off centre, toward the text. */
+.steps > li::before {
+  width: 28px;
+  min-width: 0;
+  padding: 0;
+  justify-self: center;
+}
+
+/* Features. */
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-7) var(--space-2) var(--space-2);
+}
+@media (max-width: 639px) {
+  .feature {
+    min-height: 0;
+  }
+  .feature,
+  .install {
+    gap: var(--space-5);
+  }
+  /* The buttons of a row share its width, an easy tap each: the hero's
+     Get started and GitHub in halves. */
+  .fill-row > .btn {
+    flex: 1 1 0;
+  }
+}
+
+.site-footer {
+  margin-top: var(--space-6);
+  gap: var(--space-4);
+}
+/* The footer is at least at the bottom of the screen: the page fills it, the
+   screen's content takes the room left, and its cards keep their height. */
+.site {
+  min-height: 100vh;
+  min-height: 100dvh;
+  grid-template-rows: auto 1fr auto;
+}
+/* Its own padding is the room under it: none of the page's. */
+.site {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.site > main {
+  align-content: start;
+}
+/* The footer is no box: it sits on the page, under the content. */
+.site-footer {
+  background: transparent;
+  border-radius: 0;
+  padding-inline: var(--space-2);
+}
+.site-footer .label {
+  color: var(--text-faint);
+}
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The toast of a copy: visage's toast, at the bottom centre, over the page.
+   It rises from below the screen and sinks back, its opacity on the same
+   curve as its place, so it fades in as it rises and out as it sinks. The
+   movement and the fade are on the toast itself, not on the host: under an
+   ancestor with opacity below 1 the glass blurs only that group, not the page,
+   and would change as it moves. */
+.toast-host {
+  position: fixed;
+  z-index: 50;
+  /* Centred between both edges, not by left: 50% and a shift: that caps its
+     width at half the window, and a phone wrapped its words onto 3 lines. */
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
+  bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  max-width: min(560px, calc(100vw - 2 * var(--margin)));
+  pointer-events: none;
+}
+/* The short words on a phone, the long ones elsewhere. */
+.toast-host .toast-short {
+  display: none;
+}
+@media (max-width: 479px) {
+  .toast-host .toast-long {
+    display: none;
+  }
+  .toast-host .toast-short {
+    display: inline;
+  }
+}
+/* A toast is never 2 lines: everything in it on 1, and words too long for
+   the window end in an ellipsis. Its icon, spinner and button keep their size. */
+.toast-host .toast {
+  white-space: nowrap;
+}
+.toast-host .toast > * {
+  flex-shrink: 0;
+}
+.toast-host .toast > span:not(.i):not(.spinner) {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toast-host .toast {
+  --toast-motion: 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+  max-width: 100%;
+  padding: 6px var(--space-4);
+  opacity: 0;
+  /* Hidden: its own height and its gap from the edge below its place, off the screen. */
+  transform: translateY(calc(100% + var(--space-3) + env(safe-area-inset-bottom)));
+  transition:
+    opacity var(--toast-motion),
+    transform var(--toast-motion);
+}
+.toast-host[data-shown='true'] .toast {
+  opacity: 1;
+  transform: none;
+}
+/* The host lets the page take the clicks around it; a shown toast takes its own, for its button. */
+.toast-host[data-shown='true'] .toast {
+  pointer-events: auto;
+}
+.toast[data-ok='false'] > .i {
+  color: var(--orange);
+}
+/* A button at the end (Cancel on a start, Dismiss on an error), as visage's toast with a button. */
+.toast-host .toast--button {
+  padding-right: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-host .toast {
+    transition: opacity 0.2s;
+    transform: none;
+  }
+}
+
+/* The agent-habilis logo in the footer (components/habilis-logo). */
+.habilis-logo {
+  display: block;
+  flex: none;
+}
+/* As tall as the 2 lines beside it (2 line heights and the stack's 2px gap,
+   at their font size), and square: it follows their size, Dynamic Type too. */
+.habilis-link .habilis-logo {
+  font-size: var(--size-body);
+  width: calc(2lh + 2px);
+  height: calc(2lh + 2px);
+}
+/* The logo and its name link to agent-habilis.com: the text keeps its colours, and the name takes the accent on hover. */
+.habilis-link {
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+.habilis-link:hover .strong {
+  color: var(--accent-soft);
+}
+/* Both lines at the size of the pills beside them (visage's small button: --size-body). */
+.habilis-link .strong,
+.habilis-link .label {
+  font-size: var(--size-body);
+}
+

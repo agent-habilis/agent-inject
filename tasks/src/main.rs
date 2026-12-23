@@ -4,6 +4,7 @@ use clap::{Parser, Subcommand};
 use xshell::Shell;
 
 mod ci;
+mod dev;
 mod fmt;
 mod install;
 mod lint;
@@ -37,6 +38,20 @@ enum Task {
     },
     /// Install the binary.
     Install,
+    /// The whole workflow from this checkout: the web app, rebuilt on a
+    /// change, and `agent-inject` with its link on that web app. Extra args
+    /// go to `agent-inject` (e.g. `cargo task dev --tailnet ~/inbox`).
+    Dev {
+        /// Also serve the web app on this machine's tailnet name, over HTTPS,
+        /// for a phone of the tailnet.
+        #[arg(long)]
+        tailnet: bool,
+        /// The local port of the web app, and its HTTPS port on the tailnet.
+        #[arg(long, default_value_t = 3000)]
+        port: u16,
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
     /// Run the CI gate.
     Ci,
     /// Format source files.
@@ -89,6 +104,11 @@ fn main() -> ExitCode {
         Task::Test => test::run(&sh),
         Task::Run { args } => run::run(&sh, &args),
         Task::Install => install::run(&sh),
+        Task::Dev {
+            tailnet,
+            port,
+            args,
+        } => dev::run(&sh, tailnet, port, &args),
         Task::Ci => ci::run(&sh),
         Task::Fmt => fmt::run(&sh),
         Task::Lint => lint::run(&sh),

@@ -47,11 +47,31 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version-file: package.json
 
+      # visage, the view library of the web app, is a private repo. A pull
+      # request from a fork gets no secret: say so, not an SSH error.
+      - name: Check for the visage key
+        if: github.event.pull_request.head.repo.fork
+        run: |
+          echo "::error::A pull request from a fork cannot install visage, a private repo: VISAGE_DEPLOY_KEY is not available to it."
+          exit 1
+
+      # VISAGE_DEPLOY_KEY is a read-only deploy key of agent-habilis/visage, as
+      # in agent-tunnel. It lives only in this step: in an ssh-agent that the
+      # step starts and kills, never on disk. The clone checks GitHub's
+      # published host key.
       - name: Install frontend dependencies
-        if: hashFiles('package.json') != ''
-        run: bun install --frozen-lockfile
+        if: ${{ !github.event.pull_request.head.repo.fork }}
+        env:
+          VISAGE_DEPLOY_KEY: ${{ secrets.VISAGE_DEPLOY_KEY }}
+        run: |
+          eval "$(ssh-agent -s)" > /dev/null
+          trap 'ssh-agent -k > /dev/null' EXIT
+          ssh-add -q - <<< "$VISAGE_DEPLOY_KEY"
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/known_hosts"
+          GIT_SSH_COMMAND="ssh -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts -o StrictHostKeyChecking=yes" \
+            bun install --frozen-lockfile
 
       - name: Build wasm
         if: hashFiles('crates/agent-inject-wasm-client/Cargo.toml') != ''

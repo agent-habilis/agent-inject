@@ -1,123 +1,141 @@
+#!/usr/bin/env bun
 /**
- * Dev server: the app under `/app/*` with hot reload, and the wasm binary at
- * its content-addressed path.
+ * The whole workflow from this checkout, as agent-tunnel's `scripts/dev.ts`:
+ * the web app, and an `agent-inject` built here whose link opens that web app.
  *
- * The binary is read per request rather than captured at start, so a
- * `cargo task web-wasm` mid-session is picked up; the watcher regenerates
- * `agent-inject-wasm`'s `path.ts`, and `--hot` rebundles onto the new hash.
+ *   bun scripts/dev.ts [--tailnet] [--port <n>] [-- <agent-inject args>]
+ *
+ * - The web app: `scripts/dev-server.ts` on `127.0.0.1:<port>` (3000),
+ *   rebuilt on a change.
+ * - `--tailnet`: `tailscale serve` puts it on
+ *   `https://<this machine>.<tailnet>.ts.net:<port>`, for the tailnet only.
+ *   HTTPS, because a phone gives the live camera to a secure context only.
+ * - The receiver: `target/debug/agent-inject <args>`, with
+ *   `AGENT_INJECT_WEB_ORIGIN` set to the web app. With no args it saves into
+ *   a fresh session folder of its own.
+ *
+ * `cargo task dev` builds `agent-inject` first, then runs this. Ctrl-C stops
+ * every process, and `tailscale serve` with them; so does the receiver
+ * exiting, when the phone presses Done.
  */
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+import type { Subprocess } from 'bun'
 
-import { watch } from 'node:fs'
-import { stat } from 'node:fs/promises'
-import { basename, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+const ROOT = path.join(import.meta.dir, '..')
+const RECEIVER = path.join(ROOT, 'target', 'debug', 'agent-inject')
 
-import index from '../packages/agent-inject-web/src/pages/index.html'
-import {
-  tryWasmAsset,
-  wasmResponse,
-  withGzip,
-  writeWasmPath,
-  WASM_FILE,
-  type WasmAsset,
-} from './wasm-asset.ts'
-
-const WASM_PATH = fileURLToPath(WASM_FILE)
-const WASM_NAME = basename(WASM_PATH)
-
-/** Re-hashed only when the file's `mtime:size` changes. */
-let cached: { key: string; asset: WasmAsset } | null = null
-
-async function currentAsset(): Promise<WasmAsset | null> {
-  let key: string
-  try {
-    const info = await stat(WASM_PATH)
-    key = `${info.mtimeMs}:${info.size}`
-  } catch {
-    cached = null
-    return null
+function parse(argv: string[]): { tailnet: boolean; port: number; args: string[] } {
+  const split = argv.indexOf('--')
+  const own = split === -1 ? argv : argv.slice(0, split)
+  const args = split === -1 ? [] : argv.slice(split + 1)
+  let tailnet = false
+  let port = 3000
+  for (let i = 0; i < own.length; i++) {
+    const arg = own[i]!
+    if (arg === '--tailnet') tailnet = true
+    else if (arg === '--port') port = Number(own[++i])
+    else fail(`unknown argument: ${arg}\nusage: bun scripts/dev.ts [--tailnet] [--port <n>] [-- <agent-inject args>]`)
   }
-  if (cached?.key === key) return cached.asset
-  const asset = await tryWasmAsset()
-  cached = asset ? { key, asset: withGzip(asset) } : null
-  return cached?.asset ?? null
+  if (!Number.isInteger(port) || port <= 0) fail('--port needs a port number')
+  return { tailnet, port, args }
 }
 
-async function writeCurrentPath(): Promise<WasmAsset | null> {
-  const asset = await currentAsset()
-  // Content-guarded, so this only writes when the hash moved; an
-  // unconditional write into `packages/` would make `--hot` rebuild in a loop.
-  if (asset) await writeWasmPath(asset)
-  return asset
-}
-
-const initial = await writeCurrentPath()
-if (!initial) {
-  console.error('wasm missing — run `cargo task web-wasm` first')
+function fail(message: string): never {
+  console.error(`error: ${message}`)
   process.exit(1)
 }
 
-const BASE_PORT = 3000
-const PORT_ATTEMPTS = 10
+/** The Tailscale CLI: on PATH, or inside the macOS app. */
+function tailscaleCli(): string {
+  const onPath = Bun.which('tailscale')
+  if (onPath) return onPath
+  const app = '/Applications/Tailscale.app/Contents/MacOS/Tailscale'
+  if (existsSync(app)) return app
+  fail('no tailscale CLI on PATH, and no /Applications/Tailscale.app')
+}
 
-const serve = (port: number) =>
-  Bun.serve({
-    port,
-    routes: {
-      '/wasm/:name': async (req) => {
-        const current = await currentAsset()
-        if (current && req.params.name === current.name) {
-          return wasmResponse(current, req.headers.get('accept-encoding'))
-        }
-        // Never the SPA shell: a page asking for a hash we do not have is stale.
-        return new Response(
-          `no such wasm build: ${req.params.name}\ncurrent: ${current?.name ?? 'none'}\n` +
-            'this page predates the current build; hard-refresh it\n',
-          { status: 404, headers: { 'content-type': 'text/plain;charset=utf-8' } },
-        )
-      },
-      '/app': index,
-      '/app/*': index,
-    },
-    fetch: () => Response.redirect('/app', 302),
-    development: { hmr: true, console: true },
-  })
+/** This machine's name on the tailnet, if HTTPS certificates are on. */
+function tailnetName(cli: string): string {
+  const result = Bun.spawnSync([cli, 'status', '--json'], { stdout: 'pipe', stderr: 'pipe' })
+  if (result.exitCode !== 0) fail(`tailscale status: ${result.stderr.toString().trim()}`)
+  const status = JSON.parse(result.stdout.toString()) as {
+    BackendState: string
+    Self: { DNSName: string }
+    CertDomains?: string[] | null
+  }
+  if (status.BackendState !== 'Running') fail(`tailscale is ${status.BackendState}, not Running`)
+  const name = status.Self.DNSName.replace(/\.$/, '')
+  if (!status.CertDomains?.includes(name)) {
+    fail('the tailnet has no HTTPS certificates: turn on HTTPS in the Tailscale admin console (DNS page)')
+  }
+  return name
+}
 
-// An explicit PORT stays strict: `dev-phone.ts` sets it and then polls that
-// exact port, so moving up the ladder would break it silently.
-function serveOnFreePort() {
-  if (process.env.PORT) return serve(Number(process.env.PORT))
-  for (let port = BASE_PORT; port < BASE_PORT + PORT_ATTEMPTS; port++) {
-    try {
-      return serve(port)
-    } catch (err) {
-      if ((err as { code?: string }).code !== 'EADDRINUSE') throw err
+const children: Subprocess[] = []
+
+function start(name: string, argv: string[], env: Record<string, string> = {}, stdin: 'ignore' | 'inherit' = 'ignore'): Subprocess {
+  const child = Bun.spawn(argv, { cwd: ROOT, env: { ...process.env, ...env }, stdio: [stdin, 'inherit', 'inherit'] })
+  children.push(child)
+  void child.exited.then((code) => {
+    if (!stopping) {
+      console.error(`${name} exited (${code}): stopping`)
+      stop(code === 0 ? 0 : 1)
     }
+  })
+  return child
+}
+
+let stopping = false
+let cleanup = () => {}
+
+function stop(code: number): void {
+  if (stopping) return
+  stopping = true
+  for (const child of children) child.kill('SIGINT')
+  cleanup()
+  // agent-inject closes its connections gracefully, which takes a few seconds.
+  setTimeout(() => {
+    for (const child of children) child.kill('SIGKILL')
+    process.exit(code)
+  }, 10_000).unref()
+  void Promise.all(children.map((child) => child.exited)).then(() => process.exit(code))
+}
+
+process.on('SIGINT', () => stop(0))
+process.on('SIGTERM', () => stop(0))
+
+async function waitFor(url: string, what: string): Promise<void> {
+  const deadline = Date.now() + 60_000
+  while (Date.now() < deadline) {
+    try {
+      if ((await fetch(url)).ok) return
+    } catch {
+      // Not up yet.
+    }
+    await Bun.sleep(250)
   }
-  console.error(`ports ${BASE_PORT}–${BASE_PORT + PORT_ATTEMPTS - 1} are all in use; set PORT`)
-  process.exit(1)
+  fail(`${what} did not answer at ${url}`)
 }
 
-const server = serveOnFreePort()
+const { tailnet, port, args } = parse(process.argv.slice(2))
+if (!existsSync(RECEIVER)) fail('no agent-inject build: run `cargo task dev`, or `cargo build -p agent-inject`')
 
-// Watch the directory rather than the file: a rebuild replaces the file, and a
-// watch on the path would follow the old inode. Debounced because
-// wasm-bindgen writes in stages.
-try {
-  let pending: ReturnType<typeof setTimeout> | null = null
-  watch(dirname(WASM_PATH), (_event, filename) => {
-    if (filename && filename !== WASM_NAME) return
-    if (pending) clearTimeout(pending)
-    pending = setTimeout(() => {
-      pending = null
-      void writeCurrentPath().then((asset) => {
-        console.log(asset ? `  wasm ${asset.name}` : '  wasm missing')
-      })
-    }, 150)
-  }).unref()
-} catch {
-  console.warn('  wasm rebuilds will not hot-reload — could not watch the build directory')
+start('the web server', ['bun', 'scripts/dev-server.ts'], { PORT: String(port) })
+await waitFor(`http://127.0.0.1:${port}/app`, 'the web server')
+
+let webUrl = `http://localhost:${port}`
+if (tailnet) {
+  const cli = tailscaleCli()
+  const name = tailnetName(cli)
+  // In the foreground: it drops its config when it stops. `off` covers a
+  // kill that gives it no time to.
+  start('tailscale serve', [cli, 'serve', `--https=${port}`, `http://127.0.0.1:${port}`])
+  cleanup = () => void Bun.spawnSync([cli, 'serve', `--https=${port}`, 'off'], { stdout: 'ignore', stderr: 'ignore' })
+  webUrl = `https://${name}:${port}`
+  await waitFor(`${webUrl}/app`, 'tailscale serve')
 }
 
-console.log(`dev ${server.url}`)
-console.log(`  wasm ${initial.name}`)
+console.log(`\nweb app  ${webUrl}/\n`)
+// With this terminal, stdin too, as `cargo run` would give it.
+start('agent-inject', [RECEIVER, ...args], { AGENT_INJECT_WEB_ORIGIN: webUrl }, 'inherit')

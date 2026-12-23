@@ -1,6 +1,6 @@
 //! `agent-inject [dir]`: run one session until Done or ctrl-c. With no `dir`,
 //! the session saves into a fresh folder (see [`crate::session_dir`]).
-//! `agent-inject plug` / `unplug`: install or remove the agent skills.
+//! `agent-inject mcp`: serve the same to agent apps (see [`crate::mcp`]).
 //!
 //! stdout carries everything a person or a script reads: the URL, the QR
 //! code, and one absolute path per saved file. stderr carries errors only.
@@ -9,14 +9,13 @@ use std::io::Write as _;
 use std::path::PathBuf;
 
 use agent_inject_proto::lookup::{LookupOpts, MAX_RELAY_LADDER, MAX_RELAY_URL_BYTES, RelayChoice};
-use agent_inject_proto::{Accept, Paths, Transport};
+use agent_inject_proto::{Paths, Transport};
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
 use habilis_network::iroh::RelayUrl;
 use habilis_network::protocol::Lookup;
 use habilis_network_iroh_webrtc_transport::IceConfig;
 
-use crate::plug::{self, Agent};
 use crate::serve::{ServeOpts, serve_with};
 use crate::util::output::{home_path, status_out};
 use crate::web::web_url;
@@ -28,15 +27,6 @@ pub(crate) enum OutputFormat {
     /// One JSON object per line: `{"url":…,"qr":…,"dir":…}` first, then
     /// `{"path":…}` per file.
     Json,
-}
-
-/// What the phone may send.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, ValueEnum)]
-pub(crate) enum AcceptArg {
-    #[default]
-    Any,
-    Images,
-    Files,
 }
 
 /// One `--transport` entry, in habilis-network's names. Only the paths
@@ -90,14 +80,10 @@ pub(crate) struct Cli {
     /// Directory the files are written into. Created if missing. Default: a
     /// fresh `<session-id>` folder under `$AGENT_INJECT_DIR`, or under
     /// `/tmp/agent-inject`. A directory named like a subcommand needs a path
-    /// prefix, for example `./plug`.
+    /// prefix, for example `./mcp`.
     dir: Option<PathBuf>,
     #[arg(long, value_enum, default_value_t)]
     output: OutputFormat,
-    /// What the phone may send. `images` hides the file picker and refuses
-    /// other files. `files` shows only **Add files**.
-    #[arg(long, value_enum, default_value_t)]
-    accept: AcceptArg,
     /// Do not print the QR code.
     #[arg(long)]
     no_qr: bool,
@@ -127,27 +113,26 @@ pub(crate) struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
-    /// Install the agent skills (for example `/inject-photo`).
-    Plug {
-        /// The agent to install into. Repeat for more. Default: every agent
-        /// found on this machine.
-        #[arg(long = "agent", value_enum)]
-        agents: Vec<Agent>,
-    },
-    /// Remove the agent skills.
-    Unplug {
-        /// The agent to remove from. Repeat for more. Default: every agent
-        /// that has them.
-        #[arg(long = "agent", value_enum)]
-        agents: Vec<Agent>,
+    /// Serve MCP on stdio, for an agent app to receive files from a phone.
+    Mcp {
+        /// Serve on 127.0.0.1 only, with no relay. For tests.
+        #[arg(long, hide = true)]
+        loopback: bool,
     },
 }
 
 pub(crate) async fn run(cli: Cli) -> Result<()> {
-    match &cli.command {
-        Some(Command::Plug { agents }) => return plug::plug(agents),
-        Some(Command::Unplug { agents }) => return plug::unplug(agents),
-        None => {}
+    if let Some(Command::Mcp { loopback }) = cli.command {
+        // Exit now, not when the runtime's blocking pool is done: a stdin
+        // read would hold it.
+        let code = match crate::mcp::run(loopback).await {
+            Ok(()) => 0,
+            Err(error) => {
+                eprintln!("Error: {error:#}");
+                1
+            }
+        };
+        std::process::exit(code)
     }
     let paths = Paths::narrow(
         cli.transport.contains(&Transport::WebRtc),
@@ -174,13 +159,9 @@ pub(crate) async fn run(cli: Cli) -> Result<()> {
     let mut session = serve_with(ServeOpts {
         dir,
         lookups,
-        accept: match cli.accept {
-            AcceptArg::Any => Accept::Any,
-            AcceptArg::Images => Accept::Images,
-            AcceptArg::Files => Accept::Files,
-        },
         ice: IceConfig::default(),
         paths,
+        invite: None,
     })
     .await?;
     let url = web_url(&session.ticket.encode(), paths);
