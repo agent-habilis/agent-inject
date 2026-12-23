@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "agent-inject": {
+      "command": "{{AGENT_INJECT_BIN}}",
+      "args": ["mcp"]
+    }
+  }
+}

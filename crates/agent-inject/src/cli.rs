@@ -1,6 +1,7 @@
 //! `agent-inject [dir]`: run one session until Done or ctrl-c. With no `dir`,
 //! the session saves into a fresh folder (see [`crate::session_dir`]).
-//! `agent-inject mcp`: serve the same to agent apps (see [`crate::mcp`]).
+//! `agent-inject mcp`: serve the same to agent apps (see [`crate::mcp`]);
+//! `plug` and `unplug` set it up in them (see [`crate::plug`]).
 //!
 //! stdout carries everything a person reads: the QR code, the link, and one
 //! absolute path per saved file. stderr carries errors only.
@@ -16,6 +17,7 @@ use habilis_network::iroh::RelayUrl;
 use habilis_network::protocol::Lookup;
 use habilis_network_iroh_webrtc_transport::IceConfig;
 
+use crate::plug::{self, Agent};
 use crate::serve::{ServeOpts, serve_with};
 use crate::util::output::{home_path, status_out};
 use crate::web::web_url;
@@ -101,9 +103,27 @@ pub(crate) struct Cli {
 enum Command {
     /// Serve MCP on stdio, for an agent app to receive files from a phone.
     Mcp {
+        /// Print the server instructions and exit.
+        #[arg(long)]
+        instructions: bool,
         /// Serve on 127.0.0.1 only, with no relay. For tests.
         #[arg(long, hide = true)]
         loopback: bool,
+    },
+    /// Register the MCP server with each agent app on this machine, and remove
+    /// the skills of older versions. Safe to run again. Prints one line per
+    /// app: state, app, path (tab-separated).
+    Plug {
+        /// The app to register with (repeatable). The default is each app
+        /// found.
+        #[arg(long = "agent", value_enum)]
+        agents: Vec<Agent>,
+    },
+    /// Take the MCP server out of each agent app.
+    Unplug {
+        /// The app to take it out of (repeatable). The default is each app.
+        #[arg(long = "agent", value_enum)]
+        agents: Vec<Agent>,
     },
 }
 
@@ -121,8 +141,17 @@ async fn serve_mcp(loopback: bool) -> ! {
 }
 
 pub(crate) async fn run(cli: Cli) -> Result<()> {
-    if let Some(Command::Mcp { loopback }) = cli.command {
-        serve_mcp(loopback).await
+    match cli.command {
+        Some(Command::Mcp {
+            instructions: true, ..
+        }) => {
+            print!("{}", crate::mcp::INSTRUCTIONS);
+            return Ok(());
+        }
+        Some(Command::Mcp { loopback, .. }) => serve_mcp(loopback).await,
+        Some(Command::Plug { agents }) => return plug::plug(&agents, &mut std::io::stdout()),
+        Some(Command::Unplug { agents }) => return plug::unplug(&agents, &mut std::io::stdout()),
+        None => {}
     }
     let paths = Paths::narrow(
         cli.transport.contains(&Transport::WebRtc),
