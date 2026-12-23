@@ -17,6 +17,7 @@ use rmcp::ServiceExt as _;
 
 use self::inbox::Inbox;
 use self::inject_server::InjectServer;
+pub(crate) use self::instructions::INSTRUCTIONS;
 
 /// Serve MCP on stdio until the client closes it, then stop the session.
 pub(crate) async fn run(loopback: bool) -> Result<()> {
@@ -29,4 +30,9 @@ pub(crate) async fn run(loopback: bool) -> Result<()> {
     inbox.stop().await;
     ended?;
     Ok(())
+}
+
+/// The name of each tool, for the apps that grant tools one by one.
+pub(crate) fn tool_names() -> Vec<String> {
+    InjectServer::tool_names()
 }

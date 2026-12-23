@@ -1,0 +1,13 @@
+{
+  "name": "agent-inject",
+  "displayName": "Inject",
+  "description": "Photos and files from a phone, through the agent-inject MCP tools.",
+  "suggestedPrompts": [
+    "I want to send you a photo from my phone",
+    "I want to send you files from my phone"
+  ],
+  "version": "0.1.0",
+  "author": { "name": "agent-habilis", "url": "https://github.com/agent-habilis" },
+  "homepage": "https://github.com/agent-habilis/agent-inject",
+  "repository": "https://github.com/agent-habilis/agent-inject"
+}

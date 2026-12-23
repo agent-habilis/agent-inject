@@ -56,6 +56,15 @@ impl InjectServer {
         }
     }
 
+    /// The name of each tool.
+    pub(crate) fn tool_names() -> Vec<String> {
+        Self::tool_router()
+            .list_all()
+            .into_iter()
+            .map(|tool| tool.name.into_owned())
+            .collect()
+    }
+
     #[tool(
         description = "Open a session that receives photos and files from the user's phone. Returns {link, qr, dir}: show the user the link, and the qr in a code block exactly as it is, to scan with the phone; they add files or take photos on the page, then press Done. Then call wait_for_files. When the user gives a code from the agent-inject page, pass it as code: they have the page open, so there is no link to show, only dir. An open session is returned again, not replaced.",
         annotations(

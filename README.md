@@ -1,97 +1,38 @@
 # agent-inject
 
-Send photos and files from a phone to a directory on your computer, peer to
-peer. The agent on the computer reads the files from that directory.
+Send photos and files from a phone to your agent, peer to peer. The agent
+gets the path of every file, in a directory on your computer.
 
 The phone needs no app. It opens a web page. The bytes go over a WebRTC data
-channel directly to the computer. The relay only helps the two ends find each
-other. It never carries file data.
+channel directly to the computer. The relay helps the two ends find each
+other, and carries the files only when WebRTC cannot connect.
+
+## Install
+
+```sh
+cargo install --git https://github.com/agent-habilis/agent-inject agent-inject && agent-inject plug
+```
+
+`plug` registers the MCP server with Claude Code, Codex, agy, Claude Desktop,
+pi, Cursor and opencode, and skips an app that is not on the machine. Start a
+new session of the app after it. It writes only the `agent-inject` entry of
+each config, and it is safe to run again. It also removes the `inject-photo`
+and `inject-files` skills of older versions. An upgrade does not need it.
+
+`--agent claude-code` picks one app. `agent-inject unplug` takes the server out
+again. In any other MCP client, add the stdio server `agent-inject mcp`.
 
 ## Usage
 
-```sh
-agent-inject [dir]
-```
+Tell the agent that you want to send it something from your phone.
 
-With no `dir`, each session saves into a fresh folder,
-`/tmp/agent-inject/<session-id>/`. The session id is the UTC start time and
-4 random hex digits, for example `2026-10-02T23-21-26-51d3`.
-`AGENT_INJECT_DIR` replaces `/tmp/agent-inject` as the base.
-
-1. Run the command. It prints a link and a QR code.
-2. Scan the QR code with the phone.
-3. On the page, use one of the two buttons:
+1. The agent shows a link and a QR code. Scan it with the phone.
+2. On the page, use one of the two buttons:
    - **Add files** — pick photos or any other file.
    - **Open camera** — take many photos in a row. Each photo uploads as soon as
      you take it.
-4. Each saved file prints as one absolute path on stdout.
-5. When the phone has sent everything, press **Done** on the page. The
-   command prints a last line and stops. Press ctrl-c to stop from the
-   computer instead.
-
-If a file with the same name exists, the new file gets a suffix (`a-2.jpg`).
-agent-inject never overwrites a file.
-
-### Output
-
-stdout carries the link, the QR code, and one line per saved file. stderr
-carries errors only.
-
-For a script or an agent, use `--output json`. Then stdout has one JSON object
-per line: `{"url": …, "qr": …, "dir": …}` first, then `{"path": …}` for each
-file. `dir` is the folder that the session saves into.
-`qr` is the QR code as text, for an agent that runs the command in the
-background and shows the code itself. `--no-qr` removes it. When the phone
-presses Done, the last line is `{"done": {"dir": …, "files": [ … ]}}`, with
-every file of the session, and the command exits 0. After ctrl-c there is no
-`done` line, so a caller can tell a finished session from a stopped one.
-
-Done is available only when no file is still uploading. A file that failed
-stays out of the result.
-
-| Flag | Effect |
-|---|---|
-| `--output human\|json` | Output format. Default: `human`. |
-| `--no-qr` | Do not print the QR code. |
-
-The link opens `https://inject.agent-habilis.com`. `AGENT_INJECT_WEB_ORIGIN`
-sets another origin, for a dev server or a tunnel.
-
-## Agent apps
-
-`agent-inject mcp` is an MCP server on stdio. It is how an agent uses
-agent-inject. Add it to an app with the path of the binary
-(`which agent-inject`):
-
-```sh
-claude mcp add --scope user agent-inject -- ~/.cargo/bin/agent-inject mcp
-```
-
-Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json`,
-then restart it), Cursor (`~/.cursor/mcp.json`) and most other apps:
-
-```json
-{
-  "mcpServers": {
-    "agent-inject": { "command": "/Users/you/.cargo/bin/agent-inject", "args": ["mcp"] }
-  }
-}
-```
-
-Codex (`~/.codex/config.toml`):
-
-```toml
-[mcp_servers.agent-inject]
-command = "/Users/you/.cargo/bin/agent-inject"
-args = ["mcp"]
-```
-
-Then tell the agent that you want to send it something from your phone. Its
-tools:
-
-- `start_inject` opens a session and gives the link and the QR code.
-- `wait_for_files` waits for **Done** and gives the path of each file.
-- `stop_inject` ends the session early.
+3. Press **Done**. The agent gets the path of every file. Done is available
+   only when no file is still uploading. A file that failed stays out.
 
 A session can start in the browser too. Open `https://inject.agent-habilis.com/app/inject`,
 copy the prompt that it shows, and paste it into the agent. The prompt has a
@@ -99,11 +40,38 @@ code, and the agent passes it to `start_inject`. The page connects when the
 agent does, then sends what you added. The code is as private as the files:
 anyone who has it can receive them.
 
-There is one session at a time. It stops with the app that runs the server.
+### MCP server
 
-To try it against a local page, run `cargo task dev --tailnet`, and set
-`AGENT_INJECT_WEB_ORIGIN` to the web app address that it prints, in the
-environment of the server.
+`agent-inject mcp` is the interface for agents.
+
+| Tool | What it does |
+|---|---|
+| `start_inject` | Opens a session and gives the link and the QR code. With a `code` from the page, joins its session. |
+| `wait_for_files` | Waits for **Done** and gives the path of each file. |
+| `stop_inject` | Ends the session early. |
+
+There is one session at a time. It stops with the app that runs the server.
+Each session saves into a fresh folder, `/tmp/agent-inject/<session-id>/`. The
+session id is the UTC start time and 4 random hex digits, for example
+`2026-10-02T23-21-26-51d3`. `AGENT_INJECT_DIR` replaces `/tmp/agent-inject` as
+the base. If a file with the same name exists, the new file gets a suffix
+(`a-2.jpg`). agent-inject never overwrites a file.
+
+The link opens `https://inject.agent-habilis.com`. `AGENT_INJECT_WEB_ORIGIN`
+sets another origin, for a dev server or a tunnel. To try the server against a
+local page, run `cargo task dev --tailnet`, and set `AGENT_INJECT_WEB_ORIGIN`
+to the web app address that it prints, in the environment of the server.
+
+### In a terminal
+
+```sh
+agent-inject [dir]
+```
+
+The same session without an agent. It prints the QR code and the link, then
+one absolute path per saved file. It stops when the phone presses Done, or on
+ctrl-c. With no `dir`, it saves into a fresh folder, as the MCP server does.
+stderr carries errors only.
 
 ## Development
 

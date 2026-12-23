@@ -10,17 +10,33 @@ use std::process::{Command, Stdio};
 use agent_inject::test_support::{finish, loopback_sender, upload};
 use agent_inject_proto::{InjectTicket, RequestHeader, Status, UPLOAD_ALPN};
 
-fn line(reader: &mut impl BufRead) -> serde_json::Value {
-    let mut text = String::new();
-    reader.read_line(&mut text).expect("read stdout");
-    serde_json::from_str(&text).unwrap_or_else(|_| panic!("not JSON: {text:?}"))
+/// The next line that is not part of the QR code.
+fn line(reader: &mut impl BufRead) -> String {
+    loop {
+        let mut text = String::new();
+        let read = reader.read_line(&mut text).expect("read stdout");
+        assert_ne!(read, 0, "stdout ended");
+        let text = text.trim();
+        if text.is_ascii() && !text.is_empty() {
+            return text.to_owned();
+        }
+    }
+}
+
+/// The value of the status line that starts with `verb`.
+fn status(reader: &mut impl BufRead, verb: &str) -> String {
+    let text = line(reader);
+    text.strip_prefix(verb)
+        .unwrap_or_else(|| panic!("expected {verb}: {text:?}"))
+        .trim()
+        .to_owned()
 }
 
 #[tokio::test]
-async fn json_stdout_is_the_url_one_path_per_file_then_done() {
+async fn stdout_is_the_url_one_path_per_file_then_done() {
     let dir = tempfile::tempdir().unwrap();
     let mut child = Command::new(env!("CARGO_BIN_EXE_agent-inject"))
-        .args(["--loopback", "--output", "json"])
+        .args(["--loopback"])
         .arg(dir.path().join("inbox"))
         .env("AGENT_INJECT_WEB_ORIGIN", "https://example.test/")
         .stdout(Stdio::piped())
@@ -29,12 +45,9 @@ async fn json_stdout_is_the_url_one_path_per_file_then_done() {
         .expect("spawn agent-inject");
     let mut stdout = BufReader::new(child.stdout.take().unwrap());
 
-    let start = line(&mut stdout);
-    assert!(
-        start["qr"].as_str().is_some_and(|qr| !qr.is_empty()),
-        "the caller prints this QR for the user: {start}"
-    );
-    let url = start["url"].as_str().unwrap().to_owned();
+    let url = status(&mut stdout, "Open");
+    assert!(status(&mut stdout, "Saving").ends_with("/inbox"));
+    status(&mut stdout, "Waiting");
     let ticket = url
         .strip_prefix("https://example.test/app/inject/")
         .unwrap_or_else(|| panic!("unexpected url {url}"));
@@ -54,7 +67,7 @@ async fn json_stdout_is_the_url_one_path_per_file_then_done() {
         };
         let response = upload(&conn, &header, b"abc").await.unwrap();
         assert_eq!(response.status, Status::Ok);
-        let path = line(&mut stdout)["path"].as_str().unwrap().to_owned();
+        let path = line(&mut stdout);
         assert!(path.ends_with(&format!("inbox/{name}")), "{path}");
         assert!(std::path::Path::new(&path).is_absolute());
     }
@@ -83,16 +96,7 @@ async fn json_stdout_is_the_url_one_path_per_file_then_done() {
     };
     assert!(exit.success(), "{exit:?}");
 
-    let done = line(&mut stdout);
-    let files: Vec<&str> = done["done"]["files"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|file| file.as_str().unwrap())
-        .collect();
-    assert_eq!(files.len(), 2);
-    assert!(files[0].ends_with("inbox/one.txt") && files[1].ends_with("inbox/two.txt"));
-    assert!(done["done"]["dir"].as_str().unwrap().ends_with("inbox"));
+    assert!(status(&mut stdout, "Done").starts_with("2 files in "));
 
     let mut rest = String::new();
     stdout.read_to_string(&mut rest).unwrap();
@@ -111,7 +115,7 @@ async fn json_stdout_is_the_url_one_path_per_file_then_done() {
 async fn with_no_dir_a_session_saves_into_a_fresh_folder_under_agent_inject_dir() {
     let base = tempfile::tempdir().unwrap();
     let mut child = Command::new(env!("CARGO_BIN_EXE_agent-inject"))
-        .args(["--loopback", "--output", "json"])
+        .args(["--loopback"])
         .env("AGENT_INJECT_DIR", base.path())
         .env("AGENT_INJECT_WEB_ORIGIN", "https://example.test")
         .stdout(Stdio::piped())
@@ -119,17 +123,10 @@ async fn with_no_dir_a_session_saves_into_a_fresh_folder_under_agent_inject_dir(
         .spawn()
         .expect("spawn agent-inject");
     let mut stdout = BufReader::new(child.stdout.take().unwrap());
-    let start = line(&mut stdout);
-    let dir = std::path::PathBuf::from(
-        start["dir"]
-            .as_str()
-            .unwrap_or_else(|| panic!("no dir: {start}")),
-    );
-    let base = base.path().canonicalize().unwrap();
-    assert_eq!(dir.parent(), Some(base.as_path()), "{}", dir.display());
-
-    let ticket =
-        InjectTicket::decode(start["url"].as_str().unwrap().rsplit('/').next().unwrap()).unwrap();
+    let url = status(&mut stdout, "Open");
+    status(&mut stdout, "Saving");
+    status(&mut stdout, "Waiting");
+    let ticket = InjectTicket::decode(url.rsplit('/').next().unwrap()).unwrap();
     let endpoint = loopback_sender().await.unwrap();
     let conn = endpoint
         .connect(ticket.addr.clone(), UPLOAD_ALPN)
@@ -145,10 +142,13 @@ async fn with_no_dir_a_session_saves_into_a_fresh_folder_under_agent_inject_dir(
         upload(&conn, &header, b"abc").await.unwrap().status,
         Status::Ok
     );
-    let saved = line(&mut stdout)["path"].as_str().unwrap().to_owned();
+    let saved = line(&mut stdout);
     child.kill().unwrap();
     child.wait().unwrap();
-    assert_eq!(std::path::Path::new(&saved), dir.join("a.jpg"));
+    let saved = std::path::Path::new(&saved);
+    assert_eq!(saved.file_name().unwrap(), "a.jpg");
+    let base = base.path().canonicalize().unwrap();
+    assert_eq!(saved.parent().unwrap().parent(), Some(base.as_path()));
 }
 
 /// A transport switched off on the CLI goes into the link, so the page
@@ -157,7 +157,7 @@ async fn with_no_dir_a_session_saves_into_a_fresh_folder_under_agent_inject_dir(
 fn transport_flag_goes_into_the_link() {
     let dir = tempfile::tempdir().unwrap();
     let mut child = Command::new(env!("CARGO_BIN_EXE_agent-inject"))
-        .args(["--loopback", "--output", "json", "--transport", "relay"])
+        .args(["--loopback", "--transport", "relay"])
         .arg(dir.path().join("inbox"))
         .env("AGENT_INJECT_WEB_ORIGIN", "https://example.test/")
         .stdout(Stdio::piped())
@@ -165,7 +165,7 @@ fn transport_flag_goes_into_the_link() {
         .spawn()
         .expect("spawn agent-inject");
     let mut stdout = BufReader::new(child.stdout.take().unwrap());
-    let url = line(&mut stdout)["url"].as_str().unwrap().to_owned();
+    let url = status(&mut stdout, "Open");
     child.kill().unwrap();
     let _ = child.wait();
     assert!(url.ends_with("?transport=relay"), "{url}");
