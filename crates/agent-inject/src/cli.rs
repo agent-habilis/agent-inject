@@ -8,7 +8,7 @@
 use std::io::Write as _;
 use std::path::PathBuf;
 
-use agent_inject_proto::lookup::{LookupOpts, MAX_RELAY_LADDER, MAX_RELAY_URL_BYTES, RelayChoice};
+use agent_inject_proto::lookup::{LookupOpts, MAX_RELAY_LIST, MAX_RELAY_URL_BYTES, RelayChoice};
 use agent_inject_proto::{Paths, Transport};
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
@@ -138,8 +138,8 @@ pub(crate) async fn run(cli: Cli) -> Result<()> {
         cli.transport.contains(&Transport::WebRtc),
         cli.transport.contains(&Transport::Relay),
     )?;
-    if cli.relay.len() > MAX_RELAY_LADDER {
-        bail!("--relay takes at most {MAX_RELAY_LADDER} URLs");
+    if cli.relay.len() > MAX_RELAY_LIST {
+        bail!("--relay takes at most {MAX_RELAY_LIST} URLs");
     }
     let dir = crate::session_dir::resolve(cli.dir.clone());
     std::fs::create_dir_all(&dir).with_context(|| format!("create {}", dir.display()))?;
