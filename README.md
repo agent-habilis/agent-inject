@@ -227,8 +227,8 @@ The transport is iroh QUIC over a WebRTC data channel, through
 agent-inject tells our relays which app connects. The program and the page both
 send `agent-inject/<version> habilis-network/<version>` as the auth token of the
 connection to a relay under `agent-habilis.com`, so that the operator can count
-clients by app and version. The token is not a secret and gives no access. The
-n0 relays and a relay of your own (`--relay`) get none.
+clients by app and version. The token is not a secret and gives no access. No
+other relay gets it, so a relay of your own (`--relay`) gets none.
 
 To send nothing, set `DO_NOT_TRACK=1`, and turn on the "Do Not Track" setting of
 the browser for the page.
