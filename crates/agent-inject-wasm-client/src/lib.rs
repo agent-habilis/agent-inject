@@ -73,7 +73,7 @@ impl InjectClient {
     ///
     /// The page's debugging overrides can only narrow that policy: `webrtc`
     /// and `relay` switch a path off, and `relay_urls` names the relays to
-    /// home on instead of the ticket's ladder.
+    /// home on instead of the ticket's list.
     ///
     /// # Errors
     /// The ticket or a relay URL does not parse, both paths are switched off,
@@ -86,7 +86,7 @@ impl InjectClient {
     ) -> Result<InjectClient, JsValue> {
         console_error_panic_hook::set_once();
         let (ticket, invited) = match InjectInvite::decode(&ticket) {
-            Ok(invite) => (invite.ticket(pinned_ladder()), true),
+            Ok(invite) => (invite.ticket(pinned_list()), true),
             Err(_) => (
                 InjectTicket::decode(&ticket).map_err(|error| err("decode ticket", &error))?,
                 false,
@@ -175,7 +175,7 @@ impl InjectClient {
 /// registering with one relay fight over the registration and ICE never
 /// completes.
 /// The relays the signal endpoint homes on: the override when there is one,
-/// else the ladder the ticket names.
+/// else the list the ticket names.
 fn signal_relay_mode(choice: &RelayChoice, overrides: &[String]) -> Result<RelayMode, JsValue> {
     if overrides.is_empty() {
         return Ok(relay_mode(choice));
@@ -463,17 +463,17 @@ async fn wait_ms(millis: i32) {
     let _ = JsFuture::from(promise).await;
 }
 
-/// The relay ladder the ticket names. `Pinned` resolves through habilis-network, the
-/// same list the CLI uses, so both ends home on the same rungs.
+/// The relay list the ticket names. `Pinned` resolves through habilis-network, the
+/// same list the CLI uses, so both ends home on the same relays.
 fn relay_mode(choice: &RelayChoice) -> RelayMode {
     match choice {
         RelayChoice::Disabled => RelayMode::Disabled,
-        RelayChoice::Pinned => relay_mode_of(pinned_ladder()),
-        RelayChoice::Custom(ladder) => relay_mode_of(ladder.iter().cloned()),
+        RelayChoice::Pinned => relay_mode_of(pinned_list()),
+        RelayChoice::Custom(list) => relay_mode_of(list.iter().cloned()),
     }
 }
 
-fn pinned_ladder() -> Vec<habilis_network::iroh::RelayUrl> {
+fn pinned_list() -> Vec<habilis_network::iroh::RelayUrl> {
     habilis_network::net::relay_ladder(&habilis_network::protocol::RelayChoice::Pinned).collect()
 }
 
@@ -490,19 +490,19 @@ mod tests {
     use agent_inject_proto::lookup::{LookupOpts, RelayChoice};
     use wasm_bindgen_test::wasm_bindgen_test as test;
 
-    use super::{pinned_ladder, relay_mode, signal_relay_mode};
+    use super::{pinned_list, relay_mode, signal_relay_mode};
 
     #[test]
     fn pinned_offers_the_agent_habilis_relay() {
-        let ladder = pinned_ladder();
+        let list = pinned_list();
         assert_eq!(
-            ladder.first().and_then(|url| url.host_str()),
+            list.first().and_then(|url| url.host_str()),
             Some("nyc-relay1.agent-habilis.com")
         );
         let mut offered = relay_mode(&RelayChoice::Pinned)
             .relay_map()
             .urls::<Vec<_>>();
-        let mut expected = ladder;
+        let mut expected = list;
         offered.sort();
         expected.sort();
         assert_eq!(offered, expected);
@@ -515,7 +515,7 @@ mod tests {
     }
 
     #[test]
-    fn a_relay_override_replaces_the_ticket_ladder() {
+    fn a_relay_override_replaces_the_ticket_list() {
         let url = "https://relay.example/".to_owned();
         let home = signal_relay_mode(&RelayChoice::Pinned, std::slice::from_ref(&url)).unwrap();
         let offered: Vec<habilis_network::iroh::RelayUrl> = home.relay_map().urls();
@@ -527,7 +527,7 @@ mod tests {
                 .relay_map()
                 .urls::<Vec<habilis_network::iroh::RelayUrl>>()
                 .len(),
-            pinned_ladder().len()
+            pinned_list().len()
         );
         assert!(signal_relay_mode(&RelayChoice::Pinned, &["not a url".to_owned()]).is_err());
     }

@@ -17,7 +17,7 @@ use crate::relay_identity::relay_mode_of;
 ///
 /// A loopback session makes zero external network calls: bound to
 /// 127.0.0.1, no relay, no portmapper. Otherwise the endpoint homes on the
-/// relay ladder the ticket names.
+/// relay list the ticket names.
 ///
 /// With `webrtc`, the WebRTC transport is added beside iroh's own: additive,
 /// so a native peer still prefers a direct IP path, and the path selector
@@ -52,16 +52,16 @@ pub(crate) async fn build_endpoint(
 fn relay_mode(choice: &RelayChoice) -> RelayMode {
     match choice {
         RelayChoice::Disabled => RelayMode::Disabled,
-        RelayChoice::Custom(ladder) => relay_mode_of(ladder.iter().cloned()),
-        RelayChoice::Pinned => relay_mode_of(pinned_ladder()),
+        RelayChoice::Custom(list) => relay_mode_of(list.iter().cloned()),
+        RelayChoice::Pinned => relay_mode_of(pinned_list()),
     }
 }
 
-/// The `Pinned` ladder: the agent-habilis relay first, n0's as fallback.
-/// Sourced from habilis-network, so the CLI and the browser resolve "pinned" to the
-/// same rungs; two copies that drifted would put the peers on different
+/// The `Pinned` relay list: the default of habilis-network.
+/// Sourced from there, so the CLI and the browser resolve "pinned" to the
+/// same relays; two copies that drifted would put the peers on different
 /// relays with nothing to say why they never met.
-pub(crate) fn pinned_ladder() -> Vec<habilis_network::iroh::RelayUrl> {
+pub(crate) fn pinned_list() -> Vec<habilis_network::iroh::RelayUrl> {
     habilis_network::net::relay_ladder(&habilis_network::protocol::RelayChoice::Pinned).collect()
 }
 
@@ -76,7 +76,7 @@ mod tests {
     use agent_inject_proto::lookup::{LookupOpts, RelayChoice};
     use habilis_network::iroh::SecretKey;
 
-    use super::{build_endpoint, pinned_ladder, relay_mode};
+    use super::{build_endpoint, pinned_list, relay_mode};
 
     #[tokio::test]
     async fn loopback_binds_with_no_relay() {
@@ -102,7 +102,7 @@ mod tests {
     /// ticket naming such a relay never connects from an iPhone.
     #[test]
     fn no_pinned_relay_host_ends_with_a_dot() {
-        for url in pinned_ladder() {
+        for url in pinned_list() {
             let host = url.host_str().unwrap_or_default();
             assert!(!host.ends_with('.'), "{url}");
         }
@@ -110,15 +110,15 @@ mod tests {
 
     #[test]
     fn pinned_offers_the_agent_habilis_relay() {
-        let ladder = pinned_ladder();
+        let list = pinned_list();
         assert_eq!(
-            ladder.first().and_then(|url| url.host_str()),
+            list.first().and_then(|url| url.host_str()),
             Some("nyc-relay1.agent-habilis.com")
         );
         let mut offered = relay_mode(&RelayChoice::Pinned)
             .relay_map()
             .urls::<Vec<_>>();
-        let mut expected = ladder;
+        let mut expected = list;
         offered.sort();
         expected.sort();
         assert_eq!(offered, expected);

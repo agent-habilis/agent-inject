@@ -21,7 +21,7 @@ export interface Connection extends Uploader {
 export interface Overrides {
   webrtc: boolean
   relay: boolean
-  /** Empty means the ladder the ticket names. */
+  /** Empty means the list the ticket names. */
   relayUrls: string[]
 }
 
