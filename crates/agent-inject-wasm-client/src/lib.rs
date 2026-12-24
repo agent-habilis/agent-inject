@@ -6,7 +6,6 @@
 
 use std::sync::Arc;
 
-use crate::relay_identity::relay_mode_of;
 use agent_inject_proto::invite::SEED_LEN;
 use agent_inject_proto::lookup::RelayChoice;
 use agent_inject_proto::{
@@ -22,6 +21,8 @@ use habilis_network_iroh_webrtc_transport::{
 };
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
+
+use crate::relay_identity::relay_mode_of;
 
 mod relay_identity;
 mod upload;
