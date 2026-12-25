@@ -900,7 +900,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c54e03a951783e8b327515db3f2a2fd0e3bed362a96b066f341ce66ed49b4ead"
 dependencies = [
  "data-encoding",
- "syn 3.0.6",
+ "syn 2.0.118",
 ]
 
 [[package]]
@@ -1186,7 +1186,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1482,19 +1482,16 @@ dependencies = [
 
 [[package]]
 name = "habilis-network"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.10.0"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.10.0#5f097fd08a3545640c9434cf933f627fd851f315"
 dependencies = [
  "anyhow",
- "argon2",
  "async-trait",
  "bs58",
  "bytes",
- "chacha20poly1305",
  "futures-util",
  "habilis-network-chunks",
  "habilis-network-doc",
- "habilis-network-iroh-gossip-transport",
  "habilis-network-iroh-multihop-transport",
  "habilis-network-iroh-transport-util",
  "habilis-network-iroh-webrtc-transport",
@@ -1516,17 +1513,15 @@ dependencies = [
  "tokio",
  "tracing",
  "uuid",
- "web-time",
  "x25519-dalek",
  "zeroize",
 ]
 
 [[package]]
 name = "habilis-network-chunks"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.10.0"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.10.0#5f097fd08a3545640c9434cf933f627fd851f315"
 dependencies = [
- "anyhow",
  "blake3",
  "js-sys",
  "num-traits",
@@ -1537,11 +1532,10 @@ dependencies = [
 
 [[package]]
 name = "habilis-network-doc"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.10.0"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.10.0#5f097fd08a3545640c9434cf933f627fd851f315"
 dependencies = [
  "bs58",
- "chacha20poly1305",
  "habilis-network-chunks",
  "habilis-network-protocol",
  "habilis-network-util",
@@ -1551,32 +1545,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "habilis-network-iroh-gossip-transport"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
-dependencies = [
- "bytes",
- "habilis-network-iroh-transport-util",
- "iroh",
- "iroh-base",
- "iroh-gossip",
- "n0-future",
- "n0-watcher",
- "noq-udp",
- "num-traits",
- "tokio",
- "tracing",
-]
-
-[[package]]
 name = "habilis-network-iroh-multihop-transport"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.10.0"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.10.0#5f097fd08a3545640c9434cf933f627fd851f315"
 dependencies = [
  "anyhow",
  "blake3",
  "bytes",
  "habilis-network-iroh-transport-util",
+ "habilis-network-util",
  "iroh",
  "iroh-base",
  "n0-future",
@@ -1584,22 +1561,23 @@ dependencies = [
  "noq-udp",
  "postcard",
  "serde",
+ "serde_json",
  "tokio",
  "tracing",
 ]
 
 [[package]]
 name = "habilis-network-iroh-transport-util"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.10.0"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.10.0#5f097fd08a3545640c9434cf933f627fd851f315"
 dependencies = [
  "iroh",
 ]
 
 [[package]]
 name = "habilis-network-iroh-webrtc-transport"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.10.0"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.10.0#5f097fd08a3545640c9434cf933f627fd851f315"
 dependencies = [
  "anyhow",
  "bytes",
@@ -1612,6 +1590,7 @@ dependencies = [
  "n0-future",
  "n0-watcher",
  "noq-udp",
+ "num-traits",
  "rand 0.9.5",
  "serde",
  "str0m",
@@ -1625,21 +1604,19 @@ dependencies = [
 
 [[package]]
 name = "habilis-network-logging"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.10.0"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.10.0#5f097fd08a3545640c9434cf933f627fd851f315"
 dependencies = [
- "anyhow",
  "habilis-network-protocol",
  "habilis-network-util",
- "serde_json",
  "tracing",
  "tracing-subscriber",
 ]
 
 [[package]]
 name = "habilis-network-protocol"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.10.0"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.10.0#5f097fd08a3545640c9434cf933f627fd851f315"
 dependencies = [
  "anyhow",
  "argon2",
@@ -1663,11 +1640,12 @@ dependencies = [
 
 [[package]]
 name = "habilis-network-util"
-version = "0.6.1"
-source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.6.1#cc41e9097a885ae60bc17017cfc6b52d2ff71b03"
+version = "0.10.0"
+source = "git+https://github.com/agent-habilis/habilis-network?tag=v0.10.0#5f097fd08a3545640c9434cf933f627fd851f315"
 dependencies = [
  "libc",
  "rustix",
+ "serde",
  "tokio",
  "tracing",
  "vergen-gitcl",
@@ -2847,9 +2825,9 @@ dependencies = [
 
 [[package]]
 name = "noq-udp"
-version = "1.1.0"
+version = "1.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bde7a5d5102f1cff03d482240f0ed20551661f63663620f4b26112ed751165e9"
+checksum = "1ef64126fa6c095c0f5afb2d06d24c94e468208bff4008225980840c7add6fe3"
 dependencies = [
  "cfg_aliases",
  "libc",
@@ -2864,7 +2842,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3672,7 +3650,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3730,7 +3708,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4304,7 +4282,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4950,7 +4928,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

@@ -113,8 +113,7 @@ where
             Ok((path, fresh)) => {
                 let name = path
                     .file_name()
-                    .map(|name| name.to_string_lossy().into_owned())
-                    .unwrap_or_default();
+                    .map_or_default(|name| name.to_string_lossy().into_owned());
                 let result = if fresh {
                     Outcome::Saved(path)
                 } else {
@@ -332,7 +331,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (outcome, _) = upload(&ctx(dir.path()), request("empty", 1, 0, &[], SECRET)).await;
         assert_eq!(outcome, Outcome::Saved(dir.path().join("empty")));
-        assert!(std::fs::read(dir.path().join("empty")).unwrap().is_empty());
+        assert_eq!(
+            std::fs::read(dir.path().join("empty")).unwrap(),
+            [] as [u8; 0]
+        );
     }
 
     #[tokio::test]
@@ -345,7 +347,7 @@ mod tests {
             assert_eq!(outcome, Outcome::Refused(Status::Truncated));
             assert_eq!(response.status, Status::Truncated);
         }
-        assert!(entries(dir.path()).is_empty());
+        assert_eq!(entries(dir.path()), [] as [String; 0]);
     }
 
     #[tokio::test]
@@ -355,7 +357,7 @@ mod tests {
             upload(&ctx(dir.path()), request("a.txt", 1, 1, b"x", [2u8; 32])).await;
         assert_eq!(outcome, Outcome::Refused(Status::Unauthorized));
         assert_eq!(response.status, Status::Unauthorized);
-        assert!(entries(dir.path()).is_empty());
+        assert_eq!(entries(dir.path()), [] as [String; 0]);
     }
 
     #[tokio::test]
@@ -364,7 +366,7 @@ mod tests {
         let ctx = ReceiveCtx::new(dir.path().to_owned(), SECRET, Some(4));
         let (outcome, _) = upload(&ctx, request("a.txt", 1, 5, b"12345", SECRET)).await;
         assert_eq!(outcome, Outcome::Refused(Status::TooLarge));
-        assert!(entries(dir.path()).is_empty());
+        assert_eq!(entries(dir.path()), [] as [String; 0]);
     }
 
     #[tokio::test]
@@ -409,6 +411,6 @@ mod tests {
         client.write_all(&[0u8; 10]).await.unwrap();
         client.shutdown().await.unwrap();
         assert!(receive_core(&ctx, server_recv, server_send).await.is_err());
-        assert!(entries(dir.path()).is_empty());
+        assert_eq!(entries(dir.path()), [] as [String; 0]);
     }
 }

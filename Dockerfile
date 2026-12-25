@@ -18,7 +18,7 @@
 # --------------------------------------------------------------------------
 # Stage 1: the whole build. Wasm binary, glue, bundle, and the server.
 # --------------------------------------------------------------------------
-FROM rust:1.95-bookworm AS build
+FROM rust:1.100-bookworm AS build
 
 # Pinned, and lifted from the official image rather than piped from an install
 # script. Keep it in step with `packageManager` in `package.json`, which CI

@@ -198,7 +198,7 @@ mod tests {
     async fn dropped_temp_file_leaves_nothing() {
         let dir = tempfile::tempdir().unwrap();
         drop(write_temp(dir.path(), b"partial").await);
-        assert!(names(dir.path()).is_empty());
+        assert_eq!(names(dir.path()), [] as [String; 0]);
     }
 
     #[test]

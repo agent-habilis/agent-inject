@@ -14,7 +14,7 @@ use habilis_network_protocol::iroh_base::RelayUrl;
 
 /// The connectivity relay. `Disabled` ⇒ no relay at all
 /// (`RelayMode::Disabled`); `Pinned` ⇒ the lookup-layer pinned default
-/// *ladder*; `Custom` ⇒ an operator-supplied **ordered ladder**
+/// *list*; `Custom` ⇒ an operator-supplied **ordered list**
 /// (`--relay a,b,c`). Relay is an allowlist member like mdns/dht, not an
 /// always-on URL.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,9 +34,9 @@ pub struct LookupOpts {
     pub relay: RelayChoice,
 }
 
-/// Wire ceiling on a custom relay ladder, so a forged id can't blow up
-/// allocation. Far above any real ladder.
-pub const MAX_RELAY_LADDER: usize = 16;
+/// Wire ceiling on a custom relay list, so a forged id can't blow up
+/// allocation. Far above any real list.
+pub const MAX_RELAY_LIST: usize = 16;
 /// Wire ceiling on a single relay URL's byte length.
 pub const MAX_RELAY_URL_BYTES: usize = 512;
 
@@ -52,7 +52,7 @@ impl LookupOpts {
     }
 
     /// The all-on default for a share reachable across machines: both
-    /// address-lookups plus the pinned default relay ladder.
+    /// address-lookups plus the pinned default relay list.
     #[must_use]
     pub fn public_preset() -> Self {
         LookupOpts {
@@ -83,7 +83,7 @@ impl LookupOpts {
     /// `[flags u8][if custom: [count u8] ([len u16 LE] url)*]`.
     ///
     /// # Panics
-    /// If a custom ladder exceeds `MAX_RELAY_LADDER` rungs or carries a URL
+    /// If a custom list exceeds `MAX_RELAY_LIST` entries or carries a URL
     /// over `MAX_RELAY_URL_BYTES`. Decoding rejects both, and the CLI parser
     /// never builds one, so only a hand-built value can trip it.
     pub fn encode_into(&self, buf: &mut Vec<u8>) {
@@ -100,11 +100,11 @@ impl LookupOpts {
             RelayChoice::Custom(_) => flags |= 0b0100 | 0b1000,
         }
         buf.push(flags);
-        if let RelayChoice::Custom(ladder) = &self.relay {
-            // The ladder is created locally and bounded by the CLI/embed,
+        if let RelayChoice::Custom(list) = &self.relay {
+            // The list is created locally and bounded by the CLI/embed,
             // so this cast and the lengths below always fit.
-            buf.push(u8::try_from(ladder.len()).expect("relay ladder bounded by MAX_RELAY_LADDER"));
-            for url in ladder {
+            buf.push(u8::try_from(list.len()).expect("relay list bounded by MAX_RELAY_LIST"));
+            for url in list {
                 let text = url.to_string();
                 let len =
                     u16::try_from(text.len()).expect("relay URL bounded by MAX_RELAY_URL_BYTES");
@@ -117,7 +117,7 @@ impl LookupOpts {
     /// Decode from a cursor over the config region, advancing `pos`.
     ///
     /// # Errors
-    /// Truncated input, an empty or over-long ladder, or an invalid relay URL.
+    /// Truncated input, an empty or over-long list, or an invalid relay URL.
     pub fn decode_from(bytes: &[u8], pos: &mut usize) -> Result<Self> {
         let flags = *bytes.get(*pos).context("truncated lookup flags")?;
         *pos += 1;
@@ -133,15 +133,15 @@ impl LookupOpts {
         } else if !relay_custom {
             RelayChoice::Pinned
         } else {
-            let count = *bytes.get(*pos).context("truncated relay ladder count")? as usize;
+            let count = *bytes.get(*pos).context("truncated relay list count")? as usize;
             *pos += 1;
             if count == 0 {
-                bail!("custom relay ladder is empty");
+                bail!("custom relay list is empty");
             }
-            if count > MAX_RELAY_LADDER {
-                bail!("relay ladder too long: {count}");
+            if count > MAX_RELAY_LIST {
+                bail!("relay list too long: {count}");
             }
-            let mut ladder = Vec::with_capacity(count);
+            let mut list = Vec::with_capacity(count);
             for _ in 0..count {
                 let len = read_u16(bytes, pos).context("truncated relay URL length")? as usize;
                 if len > MAX_RELAY_URL_BYTES {
@@ -151,9 +151,9 @@ impl LookupOpts {
                 let raw = bytes.get(*pos..end).context("truncated relay URL")?;
                 *pos = end;
                 let text = std::str::from_utf8(raw).context("relay URL is not UTF-8")?;
-                ladder.push(text.parse::<RelayUrl>().context("invalid relay URL")?);
+                list.push(text.parse::<RelayUrl>().context("invalid relay URL")?);
             }
-            RelayChoice::Custom(ladder)
+            RelayChoice::Custom(list)
         };
         Ok(LookupOpts { mdns, dht, relay })
     }
@@ -191,7 +191,7 @@ mod tests {
     }
 
     #[test]
-    fn custom_ladder_preserves_order() {
+    fn custom_list_preserves_order() {
         let opts = LookupOpts {
             mdns: false,
             dht: false,
@@ -222,16 +222,16 @@ mod tests {
     }
 
     #[test]
-    fn empty_and_overlong_ladders_are_rejected() {
+    fn empty_and_overlong_lists_are_rejected() {
         let mut empty_pos = 0;
         assert!(
             LookupOpts::decode_from(&[0b1100, 0], &mut empty_pos).is_err(),
-            "a zero-length custom ladder is meaningless"
+            "a zero-length custom list is meaningless"
         );
         let mut overlong_pos = 0;
         assert!(
             LookupOpts::decode_from(&[0b1100, 17], &mut overlong_pos).is_err(),
-            "over MAX_RELAY_LADDER"
+            "over MAX_RELAY_LIST"
         );
     }
 }
