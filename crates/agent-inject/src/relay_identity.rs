@@ -2,6 +2,7 @@
 //! can count their clients by app. The transport crate owns the rule: only a
 //! relay under `agent-habilis.com` gets them. `DO_NOT_TRACK` opts out.
 
+use std::ffi::OsString;
 use std::sync::Once;
 
 use habilis_network::iroh::{RelayConfig, RelayMode, RelayUrl};
@@ -14,7 +15,7 @@ use habilis_network_iroh_webrtc_transport::{
 pub(crate) fn relay_mode_of(relays: impl IntoIterator<Item = RelayUrl>) -> RelayMode {
     static REGISTERED: Once = Once::new();
     REGISTERED.call_once(|| {
-        let do_not_track = std::env::var("DO_NOT_TRACK").ok();
+        let do_not_track = env_text(std::env::var_os("DO_NOT_TRACK"));
         if let Some(identity) = client_identity(env!("CARGO_PKG_VERSION"), do_not_track.as_deref())
         {
             set_client_identity(identity);
@@ -24,6 +25,12 @@ pub(crate) fn relay_mode_of(relays: impl IntoIterator<Item = RelayUrl>) -> Relay
         .into_iter()
         .map(|url| with_client_identity(RelayConfig::from(url)));
     RelayMode::Custom(configs.collect())
+}
+
+/// The value of an environment variable as text. A value that is not Unicode
+/// stays a value, so such a `DO_NOT_TRACK` opts out too.
+fn env_text(value: Option<OsString>) -> Option<String> {
+    value.map(|value| value.to_string_lossy().into_owned())
 }
 
 /// The identity of this build, or `None` to send nothing: `DO_NOT_TRACK` is
@@ -60,6 +67,17 @@ mod tests {
         for value in ["0", "false", "FALSE", "", " "] {
             assert!(client_identity(version, Some(value)).is_some(), "{value:?}");
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_do_not_track_that_is_not_unicode_sends_nothing() {
+        use std::ffi::OsStr;
+        use std::os::unix::ffi::OsStrExt as _;
+
+        let value = super::env_text(Some(OsStr::from_bytes(b"\xff").to_owned()));
+        let version = env!("CARGO_PKG_VERSION");
+        assert!(client_identity(version, value.as_deref()).is_none());
     }
 
     #[test]
