@@ -475,7 +475,7 @@ fn relay_mode(choice: &RelayChoice) -> RelayMode {
 }
 
 fn pinned_list() -> Vec<habilis_network::iroh::RelayUrl> {
-    habilis_network::net::relay_ladder(&habilis_network::protocol::RelayChoice::Pinned).collect()
+    habilis_network::net::relay_list(&habilis_network::protocol::RelayChoice::Pinned).collect()
 }
 
 fn err(context: &str, error: &impl std::fmt::Display) -> JsValue {

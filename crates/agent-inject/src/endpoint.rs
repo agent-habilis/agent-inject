@@ -62,7 +62,7 @@ fn relay_mode(choice: &RelayChoice) -> RelayMode {
 /// same relays; two copies that drifted would put the peers on different
 /// relays with nothing to say why they never met.
 pub(crate) fn pinned_list() -> Vec<habilis_network::iroh::RelayUrl> {
-    habilis_network::net::relay_ladder(&habilis_network::protocol::RelayChoice::Pinned).collect()
+    habilis_network::net::relay_list(&habilis_network::protocol::RelayChoice::Pinned).collect()
 }
 
 /// Best-effort wait (≤5s) for the endpoint to reach its home relay, so the

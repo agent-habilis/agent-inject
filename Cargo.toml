@@ -13,11 +13,11 @@ edition = "2024"
 rust-version = "1.100"
 
 [workspace.dependencies]
-# Pinned to a habilis-network commit. Bump all three together, and the
+# Pinned to a habilis-network release tag. Bump all three together, and the
 # matching entries in crates/agent-inject-wasm-client/Cargo.toml.
-habilis-network = { git = "https://github.com/agent-habilis/habilis-network", rev = "3c367d2a42d288db82a11bfe1683b24f2db94dc5", default-features = false }
-habilis-network-protocol = { git = "https://github.com/agent-habilis/habilis-network", rev = "3c367d2a42d288db82a11bfe1683b24f2db94dc5", default-features = false }
-habilis-network-iroh-webrtc-transport = { git = "https://github.com/agent-habilis/habilis-network", rev = "3c367d2a42d288db82a11bfe1683b24f2db94dc5" }
+habilis-network = { git = "https://github.com/agent-habilis/habilis-network", tag = "v0.10.0", default-features = false }
+habilis-network-protocol = { git = "https://github.com/agent-habilis/habilis-network", tag = "v0.10.0", default-features = false }
+habilis-network-iroh-webrtc-transport = { git = "https://github.com/agent-habilis/habilis-network", tag = "v0.10.0" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "io-util", "fs", "signal", "net", "process"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
