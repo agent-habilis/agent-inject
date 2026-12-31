@@ -6,6 +6,7 @@
 import { component } from 'visage-dom'
 
 import { CopyButton } from '../../components/copy-button/index.tsx'
+import { DOCS_LINKS, outsideLink } from '../../components/docs-links/index.tsx'
 import { SiteBar } from '../../components/site-bar/index.tsx'
 import { SiteFooter } from '../../components/site-footer/index.tsx'
 import { SiteMenu } from '../../components/site-menu/index.tsx'
@@ -71,6 +72,14 @@ export const DocsPage = component<{ pages: readonly DocPage[]; at: number }>(fun
                     {title}
                   </a>
                 </li>
+              ))}
+            </ul>
+            <h2 class="eyebrow" id="h-links">
+              Links
+            </h2>
+            <ul attrs={{ ...LIST, 'aria-labelledby': 'h-links' }}>
+              {DOCS_LINKS.map((link) => (
+                <li>{outsideLink(link)}</li>
               ))}
             </ul>
           </nav>

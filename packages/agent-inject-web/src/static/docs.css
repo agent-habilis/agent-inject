@@ -64,6 +64,15 @@
   color: var(--accent-soft);
   font-weight: 600;
 }
+/* A group after the first one. */
+.sidebar ul + h2 {
+  margin-top: var(--space-3);
+}
+/* The arrow of a link to another site, at the end of its row. */
+:is(.sidebar, .site-menu-panel) .pill > .i-arrow {
+  margin-left: auto;
+  color: var(--text-quiet);
+}
 .toc {
   display: grid;
   gap: var(--space-3);
