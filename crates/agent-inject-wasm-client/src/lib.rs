@@ -362,8 +362,8 @@ async fn negotiate(
             .map_err(|error| err("open signal stream", &error))?;
         Ok((conn, streams))
     };
-    // STUN only: TURN is refused by policy, and the iroh relay never carries
-    // file data.
+    // STUN only: TURN is refused by policy. When ICE fails, the upload falls
+    // back to the iroh relay, in `connect_any`.
     let ice = IceServers::default();
     let build_offer = async {
         browser_offer(local, &ice)

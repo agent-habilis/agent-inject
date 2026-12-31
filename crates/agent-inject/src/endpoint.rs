@@ -19,7 +19,7 @@ use habilis_network_iroh_webrtc_transport::WebRtcHandle;
 ///
 /// With `webrtc`, the WebRTC transport is added beside iroh's own: additive,
 /// so a native peer still prefers a direct IP path, and the path selector
-/// keeps the relay a rendezvous rather than a data path.
+/// takes the relay last, when no other path carries the data.
 pub(crate) async fn build_endpoint(
     lookups: &LookupOpts,
     key: SecretKey,

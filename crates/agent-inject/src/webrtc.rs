@@ -13,8 +13,9 @@
 //!    an address containing *only* the WebRTC custom addr, so the Initial fans
 //!    out over the data channel.
 //!
-//! The relay is a rendezvous, not a transport: it carries the SDP exchange and
-//! never a byte of file data.
+//! On this lane the relay is a rendezvous, not a transport: it carries the SDP
+//! exchange, and the file data goes over the data channel. When no data channel
+//! opens, the sender uploads over the relay instead, outside this module.
 //!
 //! A session registry holds at most one session per peer. Both roles ask it
 //! before negotiating and defer to it afterwards, so a lost race reuses the

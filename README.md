@@ -4,8 +4,8 @@ Send photos and files from a phone to a directory on your computer, peer to
 peer. The agent on the computer reads the files from that directory.
 
 The phone needs no app. It opens a web page. The bytes go over a WebRTC data
-channel directly to the computer. The relay only helps the two ends find each
-other. It never carries file data.
+channel directly to the computer. A relay helps the two ends find each other. It
+carries the files, still encrypted, only if WebRTC cannot connect.
 
 ## Usage
 
@@ -176,14 +176,14 @@ page of the Tailscale admin console). `--port` picks another port, local and
 on the tailnet.
 
 A change of the web app rebuilds it; reload the page on the phone to see it.
-Only the page goes through `tailscale serve`. The files go over WebRTC.
+Only the page goes through `tailscale serve`, not the files.
 
 ### Transports and lookups
 
 The files go over a WebRTC data channel. If WebRTC cannot connect, they go
-over the relay. The page shows which one it uses: `connected (webrtc)` or
-`connected (relay)`. The page finds the receiver through the relay that the
-link names.
+over the relay. The page shows `Connected`, and the tooltip of that badge says
+which one it uses: `over webrtc` or `over relay`. The page finds the receiver
+through the relay that the link names.
 
 To test one path, use the flag on the computer or the query on the phone.
 They take the same values. Each one is a list of what is on, and the default
