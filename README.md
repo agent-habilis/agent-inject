@@ -58,7 +58,7 @@ stays out of the result.
 | `--output human\|json` | Output format. Default: `human`. |
 | `--no-qr` | Do not print the QR code. |
 
-The link opens `https://inject.agent-habilis.com`. `AGENT_INJECT_WEB_ORIGIN`
+The link opens `https://agent-inject.com`. `AGENT_INJECT_WEB_ORIGIN`
 sets another origin, for a dev server or a tunnel.
 
 ## Agent apps
@@ -97,7 +97,7 @@ tools:
 - `wait_for_files` waits for **Done** and gives the path of each file.
 - `stop_inject` ends the session early.
 
-A session can start in the browser too. Open `https://inject.agent-habilis.com/app/inject`,
+A session can start in the browser too. Open `https://agent-inject.com/app/inject`,
 copy the prompt that it shows, and paste it into the agent. The prompt has a
 code, and the agent passes it to `start_inject`. The page connects when the
 agent does, then sends what you added. The code is as private as the files:

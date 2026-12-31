@@ -4,7 +4,7 @@ use agent_inject_proto::Paths;
 
 /// Origin of the hosted web app. `AGENT_INJECT_WEB_ORIGIN` overrides it, for
 /// a dev server or a tunnel.
-const WEB_ORIGIN: &str = "https://inject.agent-habilis.com";
+const WEB_ORIGIN: &str = "https://agent-inject.com";
 
 /// The page a phone opens to send files into the session.
 pub(crate) fn web_url(ticket: &str, paths: Paths) -> String {

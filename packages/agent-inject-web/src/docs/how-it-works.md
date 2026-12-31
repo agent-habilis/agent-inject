@@ -104,6 +104,6 @@ After ctrl-c there is no `done` line.
 | Variable | Effect |
 |---|---|
 | `AGENT_INJECT_DIR` | The folder for the session folders, instead of `/tmp/agent-inject`. |
-| `AGENT_INJECT_WEB_ORIGIN` | The origin of the web page in the link, instead of `https://inject.agent-habilis.com`. |
+| `AGENT_INJECT_WEB_ORIGIN` | The origin of the web page in the link, instead of `https://agent-inject.com`. |
 
 They work for the MCP server too.
