@@ -8,7 +8,7 @@
  *   than answering with the SPA shell (which the browser would feed to
  *   `WebAssembly.instantiate` as `<!do…`).
  * - `/` gets the landing page, `index.html`.
- * - `/app/inject/<ticket>` and every other `/app/*` path get the phone page,
+ * - `/app/inject`, an old `/app/inject/<ticket>` and every other `/app/*` path get the phone page,
  *   `app/index.html`, rendered in the state every session starts in. Its
  *   script reads the ticket from the address, or starts a session without one.
  *

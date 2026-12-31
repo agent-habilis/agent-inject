@@ -3,7 +3,7 @@ import { flushSync, render } from 'visage-dom'
 import type { Root } from 'visage-dom'
 
 import type { Connection } from '../../utils/client/index.ts'
-import { InjectSession } from './index.tsx'
+import { InjectPage, InjectSession } from './index.tsx'
 
 let host: HTMLElement
 let root: Root | null = null
@@ -295,4 +295,49 @@ test('Done stays disabled when connected with no file', async () => {
   await settle()
   expect(status()).toBe('Connected')
   expect(doneButton().disabled).toBe(true)
+})
+
+declare const happyDOM: { setURL(url: string): void }
+
+/** The page opened at `address`, up to the point where the session shows. */
+async function open(address: string): Promise<void> {
+  happyDOM.setURL(`http://localhost${address}`)
+  root = render(InjectPage({}), host)
+  await settle()
+}
+
+test('a link opens the session of its ticket, and asks for no agent', async () => {
+  await open('/app/inject#ticket=3xYz')
+  expect(host.querySelector('[data-testid="inject-page"]')).not.toBeNull()
+  expect(host.querySelector('[data-testid="agent-prompt"]')).toBeNull()
+  expect(location.pathname + location.hash).toBe('/app/inject#ticket=3xYz')
+})
+
+test('an old link opens too, and its ticket leaves the path', async () => {
+  await open('/app/inject/3xYz?transport=relay')
+  expect(host.querySelector('[data-testid="inject-page"]')).not.toBeNull()
+  expect(host.querySelector('[data-testid="agent-prompt"]')).toBeNull()
+  expect(location.pathname + location.search + location.hash).toBe('/app/inject?transport=relay#ticket=3xYz')
+})
+
+test('an old link with a bad option loses its ticket from the path too', async () => {
+  await open('/app/inject/3xYz?transport=udp')
+  expect(host.querySelector('[data-testid="inject-failed"]')?.textContent).toContain('bad option')
+  expect(location.pathname + location.hash).toBe('/app/inject#ticket=3xYz')
+})
+
+test('a code opens the session that started here, with its prompt', async () => {
+  await open('/app/inject#3xYz')
+  expect(text('agent-prompt-text')).toContain('start_inject with the code 3xYz')
+  expect(location.pathname + location.hash).toBe('/app/inject#3xYz')
+})
+
+test('another link in the same tab opens its session, though only the hash changes', async () => {
+  await open('/app/inject#3xYz')
+  expect(host.querySelector('[data-testid="agent-prompt"]')).not.toBeNull()
+  happyDOM.setURL('http://localhost/app/inject#ticket=4abc')
+  window.dispatchEvent(new Event('hashchange'))
+  await settle()
+  expect(host.querySelector('[data-testid="inject-page"]')).not.toBeNull()
+  expect(host.querySelector('[data-testid="agent-prompt"]')).toBeNull()
 })

@@ -2,7 +2,7 @@
  * The page that sends photos and files into one session. The session starts
  * at either end:
  *
- * - the agent's: its link, `/app/inject/<ticket>`, opened on a phone;
+ * - the agent's: its link, `/app/inject#ticket=<ticket>`, opened on a phone;
  * - here: `/app/inject` makes a code, keeps it in the hash, and shows the
  *   prompt that gives it to an agent. The page waits for that agent.
  *
@@ -28,7 +28,7 @@ import {
   parseOverrides,
   reconnectDelayMs,
 } from '../../utils/client/index.ts'
-import { APP_BASE, inviteCode, looksLikeTicket, ticketSegment } from '../../utils/ticket/index.ts'
+import { APP_BASE, looksLikeTicket, sessionOf, ticketUrl } from '../../utils/ticket/index.ts'
 import { type Item, UploadQueue, isIdle } from '../../utils/upload-queue/index.ts'
 
 /** Dials in a row that may fail before the page gives up and asks. */
@@ -350,14 +350,18 @@ async function openRoute(): Promise<Route> {
   // Start the wasm fetch and compile now: it is the largest download on the
   // connect path, and the promise memo makes the later real call free.
   loadWasm().catch(() => {})
+  const session = sessionOf(location)
+  // The ticket of an old link leaves the path, whatever comes next: from here on
+  // a reload, or a copy of the address, shows it to no server.
+  if (session?.kind === 'ticket' && session.inPath) {
+    history.replaceState(null, '', ticketUrl(session.ticket, location.search))
+  }
   const overrides = parseOverrides()
   // A mistake in the link, not a network problem, so it fails at once instead
   // of spending the redial budget.
   if ('error' in overrides) return { kind: 'bad', title: 'This link has a bad option', error: overrides.error }
-  const ticket = ticketSegment(location.pathname)
-  if (ticket !== null) return { kind: 'session', ticket, invited: false }
-  const kept = inviteCode(location.hash)
-  if (kept !== null) return { kind: 'session', ticket: kept, invited: true }
+  if (session?.kind === 'ticket') return { kind: 'session', ticket: session.ticket, invited: false }
+  if (session?.kind === 'code') return { kind: 'session', ticket: session.code, invited: true }
   try {
     const code = await createInvite()
     history.replaceState(null, '', `${APP_BASE}/inject${location.search}#${code}`)
@@ -401,8 +405,16 @@ export const InjectPage = component(function* InjectPage() {
     </>
   )
   yield this.client(render)
-  void openRoute().then((opened) => {
-    if (!this.aborted.aborted) route.value = opened
-  })
+  let opens = 0
+  const open = async () => {
+    const turn = ++opens
+    const opened = await openRoute()
+    // A newer address may have opened in the meantime.
+    if (!this.aborted.aborted && turn === opens) route.value = opened
+  }
+  // Another link in the same tab changes only the hash, and loads no page.
+  // replaceState does not fire this.
+  window.addEventListener('hashchange', () => void open(), { signal: this.aborted })
+  void open()
   yield render
 })
