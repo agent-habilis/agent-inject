@@ -27,7 +27,7 @@ export const AgentPrompt = component<{ code: string }>(function* AgentPrompt(pro
         <div class="agent-prompt-text mono selectable" data-testid="agent-prompt-text">
           {prompt}
         </div>
-        <button type="button" class="btn btn--primary" data-testid="copy-prompt" onclick={() => void copy(prompt)}>
+        <button type="button" class="btn" data-testid="copy-prompt" onclick={() => void copy(prompt)}>
           Copy prompt
         </button>
       </section>
