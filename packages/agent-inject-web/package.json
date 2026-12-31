@@ -8,6 +8,10 @@
     "agent-inject-wasm": "workspace:*",
     "visage": "git+ssh://git@github.com/agent-habilis/visage.git#fe5b11e28dc8566fdce09527d3d9259bec96ebc4"
   },
+  "devDependencies": {
+    "micromark": "4.0.3",
+    "micromark-extension-gfm": "3.0.0"
+  },
   "scripts": {
     "typecheck": "bun check",
     "test": "bun test"

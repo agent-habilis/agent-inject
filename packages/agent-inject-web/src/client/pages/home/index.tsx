@@ -6,6 +6,7 @@
 import { component } from 'visage-dom'
 
 import { CopyButton } from '../../components/copy-button/index.tsx'
+import { mascotLarge } from '../../components/mascot/index.ts'
 import { SiteBar } from '../../components/site-bar/index.tsx'
 import { SiteFooter } from '../../components/site-footer/index.tsx'
 import { ToastView } from '../../components/toast/index.tsx'
@@ -18,97 +19,77 @@ const STEPS = [
 ]
 
 const HOW = [
-  { icon: 'bot', title: 'Ask', text: 'Tell your agent that you want to send it a photo or a file.' },
-  { icon: 'qr-code', title: 'Scan', text: 'The agent shows a link and a QR code. Scan it with your phone.' },
-  { icon: 'send', title: 'Send', text: 'Add photos or any other file, or take photos with the camera.' },
-  { icon: 'file-check', title: 'Done', text: 'Press Done. The agent gets the path of every file.' },
+  { title: 'Ask', text: 'Tell your agent to expect a photo or a file.' },
+  { title: 'Scan', text: 'The agent shows a QR code. Scan it.' },
+  { title: 'Send', text: 'Add photos or files, or use the camera.' },
+  { title: 'Done', text: 'Press Done. The agent gets every path.' },
 ] as const
 
+/**
+ * 4 cards in a row, then 2 wide ones that fill a row of their own. A text
+ * takes 2 lines at most, also where the 4 are narrowest: 47 characters there.
+ */
 const FEATURES = [
-  { icon: 'globe', title: 'No app', text: 'The phone opens a web page. Nothing to install, no account to create.' },
-  {
-    icon: 'network',
-    title: 'Peer to peer',
-    text: 'The files go over a WebRTC data channel, straight from the phone to the computer. No server keeps a copy.',
-  },
-  { icon: 'lock', title: 'Encrypted', text: 'Every connection runs over QUIC with TLS 1.3. Only the phone with the link can send.' },
-  { icon: 'camera', title: 'Camera', text: 'Take many photos in a row. Each one uploads as soon as you take it.' },
-  {
-    icon: 'bot',
-    title: 'Built for agents',
-    text: 'The agent gets a tool to open a session, and the path of every file you send.',
-  },
-  { icon: 'puzzle', title: 'MCP', text: ['', 'agent-inject mcp', ' works with Claude Code, Claude Desktop, Codex, Cursor and any other MCP client.'] },
+  { icon: 'globe', title: 'No app', text: 'It is a web page. No install, no account.' },
+  { icon: 'network', title: 'Peer to peer', text: 'From phone to computer. No server keeps a copy.' },
+  { icon: 'lock', title: 'Encrypted', text: 'QUIC with TLS 1.3. Sending needs the link.' },
+  { icon: 'camera', title: 'Camera', text: 'Photos in a row. Each one uploads right away.' },
+  { icon: 'bot', title: 'Built for agents', text: 'Your agent opens a session and gets the path of each file.' },
+  { icon: 'puzzle', title: 'MCP', text: 'Claude Code, Codex, Cursor, and any other MCP client.' },
 ] as const
 
 const hidden = { 'aria-hidden': 'true' }
+/** Safari reads a list with no markers as plain text, unless it has its role. */
+const LIST = { role: 'list' }
 
-/** Text with code in it: plain, code, plain, code… */
-const Text = component<{ text: string | readonly string[] }>(function* Text(props) {
-  yield () => {
-    const text = props.text
-    if (typeof text === 'string') return text
-    return <>{text.map((part, at) => (at % 2 === 1 ? <code>{part}</code> : part))}</>
-  }
-})
+/** The brand, what it is for, and the 2 ways on. */
+const hero = () => (
+  <section class="card span-12 hero" id="overview" attrs={{ 'aria-labelledby': 'h-hero' }}>
+    <div class="hero-text">
+      <h1 class="poster" id="h-hero">
+        agent-
+        <br />
+        inject
+      </h1>
+      <div class="lead">
+        Send photos and files from your phone to your AI agent. No app to install, no account to create. The bytes go peer to
+        peer.
+      </div>
+      <div class="row row--wrap fill-row">
+        <a class="btn btn--dark btn--lg" href={`${APP_BASE}/inject`}>
+          Get started
+          <span class="i i-arrow-right" attrs={hidden}></span>
+        </a>
+        <a class="btn btn--lg" href="https://github.com/agent-habilis/agent-inject" target="_blank" rel="noopener noreferrer">
+          GitHub
+          <span class="i i-arrow" attrs={hidden}></span>
+        </a>
+      </div>
+    </div>
+    <div class="hero-mascot">{mascotLarge()}</div>
+  </section>
+)
 
 /**
- * The landing page. Its text is in divs, not paragraphs, as agent-tunnel's:
- * Safari offers Reader for a page that reads as an article, and this one is
- * the door to an app.
+ * The landing page: the hero, then the site bar, which sticks to the top once
+ * the hero is gone, then a box for each section. Its text is in divs, not
+ * paragraphs, as agent-tunnel's: Safari offers Reader for a page that reads as
+ * an article, and this one is the door to an app.
  */
 export const HomePage = component(function* HomePage() {
   yield () => (
     <>
-      <SiteBar>
-        <span class="sitebar-links row row--tight">
-          <a class="pill" href="#overview">
-            Overview
-          </a>
-          <a class="pill" href="#install">
-            Install
-          </a>
-          <a class="pill" href="#how">
-            How it works
-          </a>
-          <a class="pill" href="#features">
-            Features
-          </a>
-        </span>
-      </SiteBar>
-
-      <main class="bento" id="main">
-        <section class="card span-12 hero" id="overview" attrs={{ 'aria-labelledby': 'h-hero' }}>
-          <div class="row row--between row--top">
-            <h1 class="poster" id="h-hero">
-              agent-
-              <br />
-              inject
-            </h1>
-            <span class="i-badge i-badge--lg hero-mark" attrs={hidden}>
-              <span class="i i-syringe"></span>
-            </span>
+      <div class="bento landing">{hero()}</div>
+      {/* Not inside main: it sticks for as long as its parent, down to the footer. */}
+      <SiteBar page="home" />
+      <main class="bento landing" id="main" attrs={{ tabindex: '-1' }}>
+        <section class="card install span-12" id="install" attrs={{ 'aria-labelledby': 'h-install' }}>
+          <div class="section-title">
+            <h2 class="h2" id="h-install">
+              Install
+            </h2>
+            <div class="quiet">To receive photos and files from a phone, on this computer.</div>
           </div>
-          <div class="stack hero-body">
-            <div class="lead">
-              Send photos and files from your phone to your AI agent. No app to install, no account to create. The bytes go
-              peer to peer.
-            </div>
-            <div class="row row--wrap fill-row">
-              <a class="btn btn--primary btn--lg" href={`${APP_BASE}/inject`}>
-                Get started
-              </a>
-            </div>
-          </div>
-        </section>
-
-        <div class="span-12 section-head" id="install">
-          <h2 class="h1" id="h-install">
-            Install
-          </h2>
-        </div>
-        <section class="card card--spread install span-12" attrs={{ 'aria-labelledby': 'h-install' }}>
-          <div>To receive photos and files from a phone, on this computer:</div>
           <ol class="steps numbered">
             {STEPS.map((step) => (
               <li>
@@ -125,41 +106,41 @@ export const HomePage = component(function* HomePage() {
           </div>
         </section>
 
-        <div class="span-12 section-head" id="how">
-          <h2 class="h1">How it works</h2>
-        </div>
-        {HOW.map((step, at) => (
-          <section class="card feature span-3">
-            <span class="i-badge" dataset={{ hue: 'accent' }} attrs={hidden}>
-              <span class={`i i-${step.icon}`}></span>
-            </span>
-            <div class="stack stack--sm">
-              <h3 class="h3">
-                <span class="quiet">{at + 1}.</span> {step.title}
-              </h3>
-              <div class="quiet">
-                <Text text={step.text} />
-              </div>
-            </div>
-          </section>
-        ))}
+        <section class="card how span-12" id="how" attrs={{ 'aria-labelledby': 'h-how' }}>
+          <div class="section-title">
+            <h2 class="h2" id="h-how">
+              How it works
+            </h2>
+            <div class="quiet">From the phone in your hand to the agent, in 4 steps.</div>
+          </div>
+          <ol class="connected-steps" attrs={LIST}>
+            {HOW.map((step) => (
+              <li>
+                <h3 class="h3">{step.title}</h3>
+                <div class="quiet">{step.text}</div>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-        <div class="span-12 section-head" id="features">
-          <h2 class="h1">Features</h2>
-        </div>
-        {FEATURES.map((feature) => (
-          <section class="card feature span-4">
-            <span class="i-badge" dataset={{ hue: 'accent' }} attrs={hidden}>
-              <span class={`i i-${feature.icon}`}></span>
-            </span>
-            <div class="stack stack--sm">
-              <h3 class="h3">{feature.title}</h3>
-              <div class="quiet">
-                <Text text={feature.text} />
-              </div>
-            </div>
-          </section>
-        ))}
+        <section class="card card--flush features span-12" id="features" attrs={{ 'aria-labelledby': 'h-features' }}>
+          <h2 class="h2 box-head" id="h-features">
+            Features
+          </h2>
+          <ul class="bento" attrs={LIST}>
+            {FEATURES.map((feature, at) => (
+              <li class={`card card--raised feature ${at < 4 ? 'span-3' : 'span-6'} md-3`}>
+                <span class="i-badge" dataset={{ hue: 'accent' }} attrs={hidden}>
+                  <span class={`i i-${feature.icon}`}></span>
+                </span>
+                <div class="stack stack--sm">
+                  <h3 class="h3">{feature.title}</h3>
+                  <div class="quiet">{feature.text}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       </main>
 
       <SiteFooter />

@@ -82,14 +82,11 @@ export const UploadList = component<{ items: readonly Item[]; onRetry: (id: numb
       <section class="card span-12 upload-card" data-testid="upload-list" attrs={{ 'aria-labelledby': 'h-files' }}>
         <div class="card-head">
           <h2 class="h3" id="h-files">
-            Files
+            Uploads
           </h2>
         </div>
         {items.length === 0 ? (
           <div class="empty">
-            <span class="i-badge" attrs={hidden}>
-              <span class="i i-send"></span>
-            </span>
             <h3 class="h3">Nothing sent yet</h3>
             <p>Each file you add goes at once, and shows here.</p>
           </div>

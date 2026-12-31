@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/app-icon/readme.png" width="240" height="240" alt="The agent-inject icon: a small cell flows into a larger one with eyes">
+</p>
+
 # agent-inject
 
 Send photos and files from a phone to a directory on your computer, peer to

@@ -28,9 +28,11 @@ use crate::util::repo_root;
 /// detection for nothing. `CLAUDE.md`/`AGENTS.md` are here before they exist:
 /// `clippy.toml` already points at a `CLAUDE.md`, and the gate should not be
 /// what stops someone committing one. `Formula` is the folder Homebrew reads
-/// in a tap, and the release workflow copies ours into the tap as-is.
+/// in a tap, and the release workflow copies ours into the tap as-is. Icon
+/// Composer keeps the layers of an `.icon` in `Assets`.
 const ALLOWED: &[&str] = &[
     "AGENTS.md",
+    "Assets",
     "CLAUDE.md",
     "Cargo.lock",
     "Cargo.toml",
@@ -360,6 +362,7 @@ mod tests {
         assert!(is_valid("Cargo.toml", Zone::Snake));
         assert!(is_valid("README.md", Zone::Snake));
         assert!(is_valid("Formula", Zone::Kebab));
+        assert!(is_valid("Assets", Zone::Kebab));
         assert!(!is_valid("..odd", Zone::Kebab));
     }
 

@@ -1,13 +1,12 @@
 /* The site styles of both pages, the landing page at `/` and the phone page
    under `/app`, on the visage design system (vendor/visage/system.css).
-   Taken from agent-tunnel's web/src/static/home.css (3c45d73): its glass, its
-   site bar, hero, install steps, section heads, footer and toast, without its
-   dashboard. app.css adds the phone page's own. */
+   The look of agent-gossip.com and agent-tunnel.net: their hero, site bar,
+   boxes, glass and footer, in purple. app.css adds the phone page's own. */
 
 /* The accent: visage's purple, dimmed, where agent-tunnel keeps the blue.
    --accent fills, under white; --accent-soft is text and symbols on a dark
    card. Mixed from the name, so both follow visage's high-contrast colors.
-   favicon.svg has the fill written out. */
+   The favicon (client/components/mascot/) has the fill written out. */
 :root {
   --accent: color-mix(in srgb, var(--purple) 62%, black);
   --accent-soft: color-mix(in srgb, var(--purple) 50%, rgb(190 190 200));
@@ -20,8 +19,10 @@
 [data-hue='accent'] {
   --hue: var(--accent);
 }
-.brand-badge {
-  background: var(--accent);
+.brand-mark {
+  flex: none;
+  width: 32px;
+  height: 32px;
 }
 ::selection {
   background: color-mix(in srgb, var(--accent) 45%, transparent);
@@ -29,7 +30,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 96px;
+  scroll-padding-top: var(--under-bar);
 }
 /* No zoom on a double tap, as an app: a tap acts at once, and pinch still zooms.
    On every element: a browser takes it from the tapped element up to its
@@ -48,56 +49,22 @@ html {
   --glass-shadow: 0 0 transparent;
 }
 
-/* Glass as Apple's Liquid Glass in the dark (iOS 26's keyboard bar): a
-   dark fill, darker than the cards so the content carries the page, clear
-   enough to take the colour behind it (blur 12px, saturate 200%), and a rim
-   of light all round that is brighter along the top and the bottom than at
-   the sides, as a bevel catches it. No sheen across the fill.
-   Its refraction (backdrop-filter: url(#svg)) renders in Chromium only
-   (WebKit bug 245510), so not on any iPhone: left out. */
-:root {
-  --glass-fill: color-mix(in srgb, var(--bg) 64%, transparent);
-  --glass-fill-thick: color-mix(in srgb, var(--bg) 82%, transparent);
-  --glass-blur: blur(12px) saturate(200%);
-  /* The rim is drawn by ::before (below); the edge keeps a soft glow inside it. */
-  --glass-edge: inset 0 1px 2px rgb(255 255 255 / 0.06), inset 0 -1px 2px rgb(255 255 255 / 0.04);
-  --glass-rim: linear-gradient(
-    to bottom,
-    rgb(255 255 255 / 0.18),
-    rgb(255 255 255 / 0.07) 30%,
-    rgb(255 255 255 / 0.06) 70%,
-    rgb(255 255 255 / 0.1)
-  );
+/* All glass is that of the bars of Safari on iOS 27, as on agent-gossip.com: 40%
+   of the page comes through, over a dark gray, with a small blur. contrast() and
+   brightness() do the mix, so that saturate() comes after it, as there. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :root {
+    --glass-fill: transparent;
+    --glass-blur: blur(4px) contrast(0.716) brightness(0.552) saturate(1.22);
+  }
 }
-/* The rim: a 1px ring of the gradient, masked to the border box less the
-   padding box (mask-composite: exclude, -webkit-mask-composite: xor in
-   older Safari). */
-.sitebar-box,
-.toast {
-  position: relative;
-}
-.sitebar-box::before,
-.toast::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: 1px;
-  border-radius: inherit;
-  background: var(--glass-rim);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  pointer-events: none;
-}
-/* Solid again where visage makes it solid, which the tokens above override. */
+/* Solid again, as in visage, whose own rules for this come before the one above.
+   A list, and no `not` around that one: Safari does not know the first query,
+   and then takes neither it nor its opposite as true. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root {
-    --glass-fill: var(--bg);
-    --glass-fill-thick: var(--bg);
+    --glass-fill: var(--gray6);
+    --glass-fill-thick: var(--gray6);
     --glass-blur: none;
   }
 }
@@ -126,17 +93,15 @@ textarea,
   }
 }
 
-/* The site bar: the links fold away when the capsule gets narrow. */
-.sitebar {
-  container-type: inline-size;
-}
-
-/* The gap from the top, as on every other screen. visage adds the top safe area,
+/* The gap from the top: over the first box of the page, and over the bar once it
+   sticks, so a bar that comes first does not move. visage adds the top safe area,
    but in a Safari tab that is not 0 only when iPadOS folds its toolbar into
    the small address pill, and the bar then drops by about 40pt: the page never
    goes under the clock in a tab. On the home screen it does, so keep it there. */
 :root {
   --sitebar-top: var(--gap);
+  /* Where the bar and the gap under it end: what is under it starts here. */
+  --under-bar: calc(var(--sitebar-top) + var(--bar-h) + var(--gap));
 }
 @media (display-mode: standalone) {
   :root {
@@ -144,26 +109,45 @@ textarea,
   }
 }
 .sitebar {
-  padding-top: var(--sitebar-top);
+  z-index: 40;
+  top: var(--sitebar-top);
+  padding: 0;
 }
-/* From the top of the page to the first card: the bar, and a gap over and under it. */
-:root {
-  --sitebar-block: calc(var(--sitebar-top) + var(--bar-h) + var(--gap));
+.sitebar-box > .pill {
+  color: var(--text-quiet);
 }
-/* The same space under the bar as over it, on every page: the grid's gap, and
-   no padding of its own under it. */
-.sitebar {
-  padding-bottom: 0;
+.sitebar-box > .pill[aria-current] {
+  background: var(--fill3);
+  color: var(--text-strong);
+  font-weight: 600;
 }
-@container (max-width: 520px) {
-  .sitebar-links {
-    display: none;
+@media (hover: hover) {
+  .sitebar-box > .pill:hover {
+    color: var(--text-strong);
+  }
+}
+/* The 3 links beside the brand on a phone. On the narrowest ones the mascot
+   stands for the name, which a screen reader still reads. */
+@media (max-width: 429px) {
+  .sitebar-box > .pill {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 384px) {
+  .sitebar-box:has(> .pill) > .sitebar-name:not(:has(~ .site-menu)) {
+    gap: 0;
+    font-size: 0;
+  }
+}
+/* A short window, a phone in landscape: the bar scrolls away rather than keep a fifth of it. */
+@media (max-height: 480px) {
+  .sitebar {
+    position: static;
   }
 }
 
 /* Icons: Lucide (src/static/icons/) in place of the SF Symbols of visage,
    which a public site cannot ship. The same mask classes: they take the text colour. */
-.i-syringe { --i: url("/icons/syringe.svg"); }
 .i-network { --i: url("/icons/network.svg"); }
 .i-lock { --i: url("/icons/lock.svg"); }
 .i-globe { --i: url("/icons/globe.svg"); }
@@ -173,72 +157,203 @@ textarea,
 .i-file-check { --i: url("/icons/file-check.svg"); }
 .i-bot { --i: url("/icons/bot.svg"); }
 .i-puzzle { --i: url("/icons/puzzle.svg"); }
-.i-qr-code { --i: url("/icons/qr-code.svg"); }
-.i-send { --i: url("/icons/send.svg"); }
 .i-refresh { --i: url("/icons/refresh-cw.svg"); }
+.i-arrow-left { --i: url("/icons/arrow-left.svg"); }
+.i-menu { --i: url("/icons/menu.svg"); }
+.i-arrow-right { --i: url("/icons/arrow-right.svg"); }
+.i-arrow { --i: url("/icons/arrow-up-right.svg"); }
 .i-copy { --i: url("/icons/copy.svg"); }
 .i-check { --i: url("/icons/check.svg"); }
 .i-alert { --i: url("/icons/circle-alert.svg"); }
 
 /* A card's symbol: dim, the soft accent on a tint of itself. The one bright
    circle is the brand's. */
-:is(.feature, .add-card, .agent-prompt) .i-badge[data-hue] {
+.feature .i-badge[data-hue] {
   background: color-mix(in srgb, var(--accent-soft) 18%, transparent);
   color: var(--accent-soft);
 }
 
-/* Hero. */
-/* The bar and the hero fit the screen: the hero's top is the bar and a gap
-   on each side of it down (--sitebar-block), and 1 gap stays under it. The
-   room between the title and the lead is responsive: a spacer row, the only
-   gap, is space-8, the largest step, and shrinks to nothing on a short
-   screen. svh, the height with the toolbars shown, so the hero does not
-   jump when Safari folds them. Its min-content wins over the cap: a screen
-   too short for the hero lets it grow rather than spill. */
+/* ---- the landing page: the boxes of agent-gossip.com, in purple ---- */
+.landing {
+  --pad: 32px;
+}
+/* White text: black is under 3:1 on the lower half of this purple, and white is
+   over 4.5:1 on all of it. The quiet button is a shade of the ground. */
 .card.hero {
+  --text-quiet: var(--label);
+  --fill3: rgb(0 0 0 / 0.2);
+  --fill2: rgb(0 0 0 / 0.3);
+  --focus: var(--label);
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-rows: auto minmax(0, var(--space-8)) auto;
-  max-height: calc(100svh - var(--sitebar-block) - var(--gap));
-  min-height: min-content;
-}
-.hero > .hero-body {
-  grid-row: 3;
-}
-.hero .poster {
-  font-size: clamp(3.5rem, 13cqi, 7.5rem);
-  line-height: 0.95;
-}
-/* The title's box is its letters: from the top of the first line's to the
-   baseline of the last, so the mark beside it (row--top) lines up with
-   the text, not with the space around it. */
-.hero .poster {
-  text-box: trim-both cap alphabetic;
-}
-.hero .lead {
-  font-size: var(--size-title3);
-  line-height: 1.35;
-  color: var(--text-quiet);
-  max-width: 34ch;
-}
-/* The lead and the buttons are 2 thoughts: more room than the stack's gap. */
-.hero-body {
-  gap: var(--space-6);
-}
-/* The mark: as tall as the title's 2 lines, from the top of the first
-   to the baseline of the second (a line, 0.95em, and a cap height), the
-   symbol half of it. In the title's font and size, so the 2 grow together. */
-.hero-mark {
-  font: inherit;
-  font-size: clamp(3.5rem, 13cqi, 7.5rem);
-  font-weight: 700;
-  width: calc(0.95em + 1cap);
-  height: calc(0.95em + 1cap);
-  background: var(--accent);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr);
+  align-items: center;
+  gap: var(--space-5);
+  /* The bar under it, and the gaps, fit the screen too. svh, the height with the
+     toolbars shown, so the hero does not jump when Safari folds them. */
+  min-height: min(680px, calc(100svh - 104px));
+  padding: clamp(28px, 5cqi, 64px);
+  overflow: hidden;
+  background: linear-gradient(rgb(176 60 196), rgb(136 32 150));
   color: var(--label);
 }
-.hero-mark .i {
-  width: 50%;
-  height: 50%;
+.hero-text {
+  display: grid;
+  gap: var(--space-6);
+}
+.hero .poster {
+  font-size: clamp(4.2rem, 10.5vw, 8.4rem);
+  /* Open enough that the g of the first line clears the dot of the j under it. */
+  line-height: 0.98;
+  font-weight: 700;
+}
+.hero .lead {
+  /* Clear of the mascot beside it. */
+  max-width: 23em;
+  color: var(--label);
+  font-size: var(--size-title3);
+  font-weight: 500;
+}
+.hero-mascot {
+  position: relative;
+  width: min(92%, 460px);
+  justify-self: center;
+}
+.mascot {
+  display: block;
+  /* Its sides are on the edges of the image, which can be between 2 pixels. */
+  overflow: visible;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 14px 22px rgb(60 0 70 / 0.35));
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+@media (max-width: 860px) {
+  /* The same space over the letters of the title, over the mascot and under it.
+     The line box of the title starts 0.212em over its t. */
+  .card.hero {
+    --poster: clamp(4rem, 21vw, 8rem);
+    --even: calc(30px + 0.212 * var(--poster));
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding: 30px 22px var(--even);
+  }
+  .hero-text {
+    gap: var(--space-5);
+  }
+  .hero .poster {
+    font-size: var(--poster);
+  }
+  .hero-mascot {
+    width: min(62%, 340px);
+    margin-top: calc(var(--even) - var(--space-5));
+  }
+  .mascot {
+    filter: drop-shadow(0 8px 12px rgb(60 0 70 / 0.35));
+  }
+}
+
+/* The title of a section, and what it is for under it. */
+.section-title {
+  display: grid;
+  gap: var(--space-2);
+}
+/* The title of a box whose content goes almost to its edge. */
+.box-head {
+  padding: calc(var(--pad) - var(--inset)) calc(var(--pad) - var(--inset)) 0;
+}
+
+/* Connected steps, in How it works and in the docs: numbered circles on a line, as the steps of agent-gossip's docs
+   (.nextra-steps). Each step draws the line down to the next one, so it ends at
+   the last circle. The circles, on the first line of their titles, cover its ends.
+   The soft accent: the dim one is too dark for a line of 1px on this gray. */
+.how {
+  display: grid;
+  gap: var(--space-5);
+}
+.connected-steps {
+  --step: 2rem;
+  --step-gap: var(--space-5);
+  counter-reset: step;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--step-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.connected-steps > li {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  padding-left: calc(var(--step) + var(--space-4));
+}
+.connected-steps > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: calc(var(--step-gap) * -1);
+  left: calc(var(--step) / 2);
+  width: 1px;
+  background: var(--accent-soft);
+}
+.connected-steps h3 {
+  position: relative;
+  counter-increment: step;
+}
+.connected-steps h3::before {
+  content: counter(step);
+  position: absolute;
+  /* The middle of the first line, also of a title that takes 2. */
+  top: calc(var(--size-h3) * 0.61);
+  left: calc((var(--step) + var(--space-4)) * -1);
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: var(--step);
+  height: var(--step);
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--bg);
+  font-size: var(--size-label);
+  font-weight: 700;
+}
+
+/* Features: 1 box, with a box in it for each. They are as far from each other as
+   from the edge of the section. */
+.features {
+  display: grid;
+  gap: var(--space-5);
+}
+.features .bento {
+  gap: var(--inset);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Flex, and no size container: in Safari on iOS a row could keep the minimum
+   height of these cards, and the text went out at the bottom. */
+.feature {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  container-type: normal;
+  border-radius: var(--radius-inner);
+}
+/* The titles of a row are level, whatever the lines under them: each one follows
+   its badge at the same distance. The 2 wide cards keep theirs at the bottom. */
+.feature.span-3 {
+  justify-content: flex-start;
+}
+@container page (max-width: 999px) {
+  .feature {
+    justify-content: flex-start;
+  }
 }
 
 /* The copy buttons, inverted: white, the symbol or word in the colour of the card. */
@@ -261,9 +376,9 @@ textarea,
 }
 
 /* Install steps. */
-/* The install card spaces its parts as a feature card does (visage: space-6). */
 .install {
-  gap: var(--space-6);
+  display: grid;
+  gap: var(--space-5);
 }
 .steps {
   display: grid;
@@ -287,7 +402,7 @@ textarea,
   justify-self: center;
 }
 
-/* Features. */
+/* The title of the app page. */
 .section-head {
   display: flex;
   flex-wrap: wrap;
@@ -299,9 +414,6 @@ textarea,
 @media (max-width: 639px) {
   .feature {
     min-height: 0;
-  }
-  .feature,
-  .install {
     gap: var(--space-5);
   }
   /* The buttons of a row share its width, an easy tap each: the hero's
@@ -320,13 +432,16 @@ textarea,
 .site {
   min-height: 100vh;
   min-height: 100dvh;
-  grid-template-rows: auto 1fr auto;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--sitebar-top);
 }
 /* Its own padding is the room under it: none of the page's. */
 .site {
   padding-bottom: env(safe-area-inset-bottom);
 }
 .site > main {
+  flex: 1 0 auto;
   align-content: start;
 }
 /* The footer is no box: it sits on the page, under the content. */
@@ -447,5 +562,8 @@ textarea,
 .habilis-link .strong,
 .habilis-link .label {
   font-size: var(--size-body);
+}
+.habilis-link .strong {
+  font-family: var(--font-rounded);
 }
 

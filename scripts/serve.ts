@@ -8,6 +8,7 @@
  *   than answering with the SPA shell (which the browser would feed to
  *   `WebAssembly.instantiate` as `<!do…`).
  * - `/` gets the landing page, `index.html`.
+ * - `/docs` and `/docs/<name>` get their page, `docs/…/index.html`, or a 404.
  * - `/app/inject/<ticket>` and every other `/app/*` path get the phone page,
  *   `app/index.html`, rendered in the state every session starts in. Its
  *   script reads the ticket from the address, or starts a session without one.
@@ -28,6 +29,7 @@ export function distFile(pathname: string, root: URL = DIST_ROOT) {
 }
 
 const APP_ROUTE = /^\/app(\/|$)/
+const DOCS_ROUTE = /^\/docs(\/[a-z-]+)?\/?$/
 
 /** Bun names chunks `<name>-<hash>.<ext>`, so a far-future expiry is safe. */
 const HASHED = /-[a-z0-9]{8,}\.[a-z0-9]+$/
@@ -73,6 +75,12 @@ export function createFetch(root: URL = DIST_ROOT) {
     }
     if (pathname === '/') {
       return new Response(file('/index.html'), { headers: { ...NO_CACHE, 'content-type': 'text/html;charset=utf-8' } })
+    }
+    if (DOCS_ROUTE.test(pathname)) {
+      const page = file(`${pathname.replace(/\/$/, '')}/index.html`)
+      if (await page.exists()) {
+        return new Response(page, { headers: { ...NO_CACHE, 'content-type': 'text/html;charset=utf-8' } })
+      }
     }
     if (APP_ROUTE.test(pathname)) {
       return new Response(shell, { headers: { ...NO_CACHE, 'content-type': 'text/html;charset=utf-8' } })

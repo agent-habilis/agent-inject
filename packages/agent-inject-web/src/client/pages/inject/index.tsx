@@ -101,7 +101,7 @@ const Failure = component<{ testId: string; title: string; reason: string; actio
 const Starting = component(function* Starting() {
   yield () => (
     <>
-      <SiteBar />
+      <SiteBar page="app" />
       <main class="bento" id="main">
         <PageHead phase={null} />
       </main>
@@ -157,12 +157,12 @@ const LinkState = component<{ phase: Phase; onReconnect?: () => void }>(function
   }
 })
 
-/** The page's title, outside the cards as agent-tunnel's dashboard has it, and the link's state. */
+/** The page's title, outside the cards, and the link's state. */
 const PageHead = component<{ phase: Phase | null; onReconnect?: () => void }>(function* PageHead(props) {
   yield () => (
     <div class="span-12 section-head page-head row row--between">
-      <h1 class="h1">Inject into agent context</h1>
-      {/* With no state yet, its room: on a phone the title wraps around it. */}
+      <h1 class="h1">Send</h1>
+      {/* With no state yet, its room. */}
       {props.phase ? <LinkState phase={props.phase} onReconnect={props.onReconnect} /> : <span class="link-state"></span>}
     </div>
   )
@@ -266,7 +266,7 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
     if (current.kind === 'finished') {
       return (
         <>
-          <SiteBar />
+          <SiteBar page="app" />
           <main class="bento" id="main">
             <Notice
               testId="inject-finished"
@@ -282,7 +282,7 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
     if (current.kind === 'failed' && items.value.length === 0) {
       return (
         <>
-          <SiteBar />
+          <SiteBar page="app" />
           <main class="bento" id="main">
             <Failure
               testId="inject-failed"
@@ -305,7 +305,7 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
       current.kind === 'connected' && isIdle(items.value) && items.value.some((item) => item.status === 'saved')
     return (
       <>
-        <SiteBar />
+        <SiteBar page="app" />
         <main class="bento" id="main" data-testid="inject-page">
           <PageHead phase={current} onReconnect={start} />
           {invited && <AgentPrompt code={ticket} />}
@@ -382,7 +382,7 @@ export const InjectPage = component(function* InjectPage() {
       case 'bad':
         return (
           <>
-            <SiteBar />
+            <SiteBar page="app" />
             <main class="bento" id="main">
               <Failure testId="inject-failed" title={now.title} reason={now.error} />
             </main>
