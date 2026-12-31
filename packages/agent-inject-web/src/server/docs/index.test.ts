@@ -30,6 +30,15 @@ describe('parseDoc', () => {
     ])
   })
 
+  test('a link to another site opens in a new tab, and one of ours does not', () => {
+    expect(doc('[a](https://a.example/) [b](/docs) [c](#c)').content).toEqual([
+      {
+        kind: 'html',
+        html: '<p><a href="https://a.example/" target="_blank" rel="noopener noreferrer">a</a> <a href="/docs">b</a> <a href="#c">c</a></p>',
+      },
+    ])
+  })
+
   test('a page with no title, or 2 headings of 1 name, stops the build', () => {
     expect(() => parseDoc('# T', '/docs/t')).toThrow('title')
     expect(() => doc('## A\n\n## A')).toThrow('the id a')
@@ -47,10 +56,20 @@ test('every link between the docs goes to a page and a section that exist', asyn
   )
   expect(links.length).toBeGreaterThan(0)
   for (const { from, to } of links) {
-    if (to === '/app/inject') continue
+    if (to === '/app/inject' || to.startsWith('https://')) continue
     const [href, id] = to.split('#')
     const target = ids.get(href || from)
     expect(target, `${from} links to ${to}`).toBeDefined()
     if (id) expect(target).toContain(id)
   }
+})
+
+test('Links is the last page, with our places outside this site', async () => {
+  const page = (await readDocs()).at(-1)!
+  expect([page.href, page.title]).toEqual(['/docs/links', 'Links'])
+  const links = [...page.content.map(html).join('').matchAll(/<a href="([^"]+)" target="_blank"[^>]*>([^<]+)</g)]
+  expect(links.map(([, href, title]) => [title, href])).toEqual([
+    ['GitHub', 'https://github.com/agent-habilis/agent-inject'],
+    ['Discord', 'https://discord.gg/Y88YJwEeuZ'],
+  ])
 })

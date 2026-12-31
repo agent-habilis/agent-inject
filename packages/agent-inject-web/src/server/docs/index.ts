@@ -4,7 +4,8 @@
  *
  * Markdown with GitHub's additions, and 2 things on top that GitHub shows well
  * too: a `> [!NOTE]` is a note, and the `###` sections between `<!-- steps -->`
- * and `<!-- /steps -->` are connected steps.
+ * and `<!-- /steps -->` are connected steps. A link to another site opens in a
+ * new tab.
  */
 import path from 'node:path'
 
@@ -14,7 +15,7 @@ import { gfm, gfmHtml } from 'micromark-extension-gfm'
 import type { Block, DocPage, Heading } from '../../client/pages/docs/index.tsx'
 
 /** The pages, in the order of the menu. `index` is `/docs` itself. */
-const NAMES = ['index', 'getting-started', 'agent-apps', 'how-it-works'] as const
+const NAMES = ['index', 'getting-started', 'agent-apps', 'how-it-works', 'links'] as const
 
 const DOCS = path.join(import.meta.dir, '..', '..', 'docs')
 
@@ -56,6 +57,7 @@ export function parseDoc(source: string, href: string): DocPage {
       if (level === '2') headings.push({ id, title: textOf(inner) })
       return `<h${level} id="${id}">${inner}</h${level}>`
     })
+    .replace(/<a href="https?:[^"]*"/g, '$& target="_blank" rel="noopener noreferrer"')
     .replace(/<blockquote>\s*<p>\[!NOTE\]\s*([\s\S]*?)<\/blockquote>/g, '<div class="callout" role="note"><p>$1</div>')
 
   const content = html.split(/<!-- steps -->([\s\S]*?)<!-- \/steps -->/).flatMap((part, at): Block[] =>

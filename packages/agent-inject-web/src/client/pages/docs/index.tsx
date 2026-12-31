@@ -6,7 +6,6 @@
 import { component } from 'visage-dom'
 
 import { CopyButton } from '../../components/copy-button/index.tsx'
-import { DOCS_LINKS, outsideLink } from '../../components/docs-links/index.tsx'
 import { SiteBar } from '../../components/site-bar/index.tsx'
 import { SiteFooter } from '../../components/site-footer/index.tsx'
 import { SiteMenu } from '../../components/site-menu/index.tsx'
@@ -74,14 +73,6 @@ export const DocsPage = component<{ pages: readonly DocPage[]; at: number }>(fun
                 </li>
               ))}
             </ul>
-            <h2 class="eyebrow" id="h-links">
-              Links
-            </h2>
-            <ul attrs={{ ...LIST, 'aria-labelledby': 'h-links' }}>
-              {DOCS_LINKS.map((link) => (
-                <li>{outsideLink(link)}</li>
-              ))}
-            </ul>
           </nav>
 
           <main class="article" id="main" attrs={{ tabindex: '-1' }}>
@@ -104,18 +95,20 @@ export const DocsPage = component<{ pages: readonly DocPage[]; at: number }>(fun
             </nav>
           </main>
 
-          <nav class="toc" attrs={{ 'aria-labelledby': 'h-toc' }}>
-            <h2 class="eyebrow" id="h-toc">
-              On this page
-            </h2>
-            <ul attrs={LIST}>
-              {page.headings.map(({ id, title }) => (
-                <li>
-                  <a href={`#${id}`}>{title}</a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          {page.headings.length > 0 && (
+            <nav class="toc" attrs={{ 'aria-labelledby': 'h-toc' }}>
+              <h2 class="eyebrow" id="h-toc">
+                On this page
+              </h2>
+              <ul attrs={LIST}>
+                {page.headings.map(({ id, title }) => (
+                  <li>
+                    <a href={`#${id}`}>{title}</a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </div>
         <SiteFooter />
         <ToastView />

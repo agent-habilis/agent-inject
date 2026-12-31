@@ -1,13 +1,12 @@
 /**
  * The menu of the bar on a narrow screen of the docs, as on agent-gossip.com:
- * the pages of the site, and under a line each the pages of the docs and our
- * links outside. A `<details>`, so it opens with no script; the script closes it
- * on Escape and on a press outside.
+ * the pages of the site, and under a line the pages of the docs. A `<details>`,
+ * so it opens with no script; the script closes it on Escape and on a press
+ * outside.
  */
 import { component } from 'visage-dom'
 
 import { APP_BASE } from '../../utils/ticket/index.ts'
-import { DOCS_LINKS, outsideLink } from '../docs-links/index.tsx'
 
 export type DocLink = { href: string; title: string }
 
@@ -29,9 +28,6 @@ export const SiteMenu = component<{ pages: DocLink[]; open: string }>(function* 
         <hr class="rule" />
         <span class="eyebrow">Docs</span>
         {props.pages.map(({ href, title }) => link(href, title, href === props.open ? 'page' : undefined))}
-        <hr class="rule" />
-        <span class="eyebrow">Links</span>
-        {DOCS_LINKS.map(outsideLink)}
       </div>
     </details>
   )
