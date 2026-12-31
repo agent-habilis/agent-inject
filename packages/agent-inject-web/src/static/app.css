@@ -23,12 +23,16 @@
   .add-card > .btn { width: 100%; }
 }
 
-/* A stable layout: no card moves or changes size, whatever the session does.
-   The list is 5 rows high, empty or full, and scrolls inside: 5 rows and the 4
-   gaps of visage's .list between them, so none is cut. */
-.upload-card { --row: 3.75rem; display: grid; grid-template-rows: auto calc(5 * var(--row) + 4 * 2px); }
-.upload-card .empty { align-self: center; padding-block: 0; }
-.upload-card .list { align-content: start; overflow-y: auto; overscroll-behavior: contain; }
+/* The list and its empty state share 1 cell, as agent-tunnel's lists: once a
+   file comes, the empty state stays there unseen, so the card keeps its height
+   and only grows. It stops at 5 rows and the 4 gaps of visage's .list between
+   them, so Done stays near and no row is cut, and then scrolls inside. */
+.upload-card { --row: 3.75rem; }
+.upload-card .empty { padding-block: var(--space-5); }
+.list-frame { display: grid; }
+.list-frame > * { grid-area: 1 / 1; min-width: 0; }
+.list-frame > .empty[data-ghost='true'] { visibility: hidden; }
+.list-frame > .list { align-self: start; align-content: start; max-height: calc(5 * var(--row) + 4 * 2px); overflow-y: auto; overscroll-behavior: contain; }
 
 /* Selectable: an error is what gets pasted into a report. */
 .selectable { -webkit-user-select: text; user-select: text; }

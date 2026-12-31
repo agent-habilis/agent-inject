@@ -206,6 +206,21 @@ test('the header names the app on the left and the link state on the right', asy
   expect(host.querySelector('[data-testid="inject-status"]')?.getAttribute('title')).toBe('over relay')
 })
 
+test('the empty state holds the room of the list, unseen once a file comes', async () => {
+  root = render(InjectSession({ ticket: '3xYz', connect: () => Promise.resolve(fakeConnection()) }), host)
+  await settle()
+  const empty = () => host.querySelector<HTMLElement>('.list-frame > .empty')
+  expect(empty()?.dataset.ghost).toBe('false')
+  expect(empty()?.hasAttribute('aria-hidden')).toBe(false)
+  expect(empty()?.textContent).toContain('Nothing sent yet')
+
+  pick(['a.jpg'])
+  await settle()
+  expect(host.querySelectorAll('.list-frame > .list > li').length).toBe(1)
+  expect(empty()?.dataset.ghost).toBe('true')
+  expect(empty()?.getAttribute('aria-hidden')).toBe('true')
+})
+
 test('Done starts disabled and turns primary once a file is saved', async () => {
   root = render(
     InjectSession({
