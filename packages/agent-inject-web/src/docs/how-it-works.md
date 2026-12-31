@@ -50,6 +50,9 @@ them.
 The link is the permission. It carries a random secret, and the computer checks it
 for each file. A wrong secret is refused.
 
+The secret is after the `#` of the link. A browser never sends that part to a web
+server, so the server that gives out the page does not see it.
+
 Anyone who has the link can send files into the session, and can end it with
 **Done**. The link stops working when the session ends.
 
