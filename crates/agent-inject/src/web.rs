@@ -12,13 +12,16 @@ pub(crate) fn web_url(ticket: &str, paths: Paths) -> String {
     page_url(&origin, ticket, paths)
 }
 
-/// The page URL on `origin`. A path the receiver switched off goes in
-/// `?transport=`, so the page does not try a path that cannot work.
+/// The page URL on `origin`. The ticket is the permission to send, so it goes
+/// after the `#`: a browser sends that part to no server. `ticket=` tells it
+/// from the bare code of a session that starts on the page. A path the
+/// receiver switched off goes in `?transport=`, so the page does not try a
+/// path that cannot work.
 fn page_url(origin: &str, ticket: &str, paths: Paths) -> String {
-    let base = format!("{}/app/inject/{ticket}", origin.trim_end_matches('/'));
+    let page = format!("{}/app/inject", origin.trim_end_matches('/'));
     match paths.query() {
-        Some(transport) => format!("{base}?transport={transport}"),
-        None => base,
+        Some(transport) => format!("{page}?transport={transport}#ticket={ticket}"),
+        None => format!("{page}#ticket={ticket}"),
     }
 }
 
@@ -32,7 +35,7 @@ mod tests {
     fn default_paths_add_no_query() {
         assert_eq!(
             page_url("https://a.example/", "T", Paths::Both),
-            "https://a.example/app/inject/T"
+            "https://a.example/app/inject#ticket=T"
         );
     }
 
@@ -40,11 +43,11 @@ mod tests {
     fn a_switched_off_path_goes_in_the_query() {
         assert_eq!(
             page_url("https://a.example", "T", Paths::RelayOnly),
-            "https://a.example/app/inject/T?transport=relay"
+            "https://a.example/app/inject?transport=relay#ticket=T"
         );
         assert_eq!(
             page_url("https://a.example", "T", Paths::WebRtcOnly),
-            "https://a.example/app/inject/T?transport=webrtc"
+            "https://a.example/app/inject?transport=webrtc#ticket=T"
         );
     }
 }

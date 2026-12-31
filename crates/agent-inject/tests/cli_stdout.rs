@@ -36,7 +36,7 @@ async fn json_stdout_is_the_url_one_path_per_file_then_done() {
     );
     let url = start["url"].as_str().unwrap().to_owned();
     let ticket = url
-        .strip_prefix("https://example.test/app/inject/")
+        .strip_prefix("https://example.test/app/inject#ticket=")
         .unwrap_or_else(|| panic!("unexpected url {url}"));
     let ticket = InjectTicket::decode(ticket).unwrap();
 
@@ -128,8 +128,12 @@ async fn with_no_dir_a_session_saves_into_a_fresh_folder_under_agent_inject_dir(
     let base = base.path().canonicalize().unwrap();
     assert_eq!(dir.parent(), Some(base.as_path()), "{}", dir.display());
 
-    let ticket =
-        InjectTicket::decode(start["url"].as_str().unwrap().rsplit('/').next().unwrap()).unwrap();
+    let (_, ticket) = start["url"]
+        .as_str()
+        .unwrap()
+        .split_once("#ticket=")
+        .unwrap();
+    let ticket = InjectTicket::decode(ticket).unwrap();
     let endpoint = loopback_sender().await.unwrap();
     let conn = endpoint
         .connect(ticket.addr.clone(), UPLOAD_ALPN)
@@ -168,5 +172,8 @@ fn transport_flag_goes_into_the_link() {
     let url = line(&mut stdout)["url"].as_str().unwrap().to_owned();
     child.kill().unwrap();
     let _ = child.wait();
-    assert!(url.ends_with("?transport=relay"), "{url}");
+    assert!(
+        url.starts_with("https://example.test/app/inject?transport=relay#ticket="),
+        "{url}"
+    );
 }
