@@ -154,14 +154,13 @@ textarea,
 .i-camera { --i: url("/icons/camera.svg"); }
 .i-image { --i: url("/icons/image.svg"); }
 .i-file { --i: url("/icons/file.svg"); }
-.i-file-check { --i: url("/icons/file-check.svg"); }
 .i-bot { --i: url("/icons/bot.svg"); }
 .i-puzzle { --i: url("/icons/puzzle.svg"); }
-.i-refresh { --i: url("/icons/refresh-cw.svg"); }
 .i-arrow-left { --i: url("/icons/arrow-left.svg"); }
 .i-menu { --i: url("/icons/menu.svg"); }
 .i-arrow-right { --i: url("/icons/arrow-right.svg"); }
-.i-arrow { --i: url("/icons/arrow-up-right.svg"); }
+.i-layout-grid { --i: url("/icons/layout-grid.svg"); }
+.i-book-open { --i: url("/icons/book-open.svg"); }
 .i-copy { --i: url("/icons/copy.svg"); }
 .i-check { --i: url("/icons/check.svg"); }
 .i-alert { --i: url("/icons/circle-alert.svg"); }
@@ -417,7 +416,7 @@ textarea,
     gap: var(--space-5);
   }
   /* The buttons of a row share its width, an easy tap each: the hero's
-     Get started and GitHub in halves. */
+     App and Docs in halves. */
   .fill-row > .btn {
     flex: 1 1 0;
   }

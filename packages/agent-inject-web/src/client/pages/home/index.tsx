@@ -42,7 +42,7 @@ const hidden = { 'aria-hidden': 'true' }
 /** Safari reads a list with no markers as plain text, unless it has its role. */
 const LIST = { role: 'list' }
 
-/** The brand, what it is for, and the 2 ways on. */
+/** The brand, what it is for, and the ways to the app and the docs. */
 const hero = () => (
   <section class="card span-12 hero" id="overview" attrs={{ 'aria-labelledby': 'h-hero' }}>
     <div class="hero-text">
@@ -56,13 +56,13 @@ const hero = () => (
         peer.
       </div>
       <div class="row row--wrap fill-row">
-        <a class="btn btn--dark btn--lg" href={`${APP_BASE}/inject`}>
-          Get started
-          <span class="i i-arrow-right" attrs={hidden}></span>
+        <a class="btn btn--dark btn--lg" href={APP_BASE}>
+          <span class="i i-layout-grid" attrs={hidden}></span>
+          App
         </a>
-        <a class="btn btn--lg" href="https://github.com/agent-habilis/agent-inject" target="_blank" rel="noopener noreferrer">
-          GitHub
-          <span class="i i-arrow" attrs={hidden}></span>
+        <a class="btn btn--lg" href="/docs">
+          <span class="i i-book-open" attrs={hidden}></span>
+          Docs
         </a>
       </div>
     </div>
