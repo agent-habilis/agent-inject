@@ -13,6 +13,7 @@
  *   get the phone page, `app/index.html`, rendered in the state every session
  *   starts in. Its script reads the ticket from the address, or starts a session
  *   without one.
+ * - A path that cannot name a file, such as `/%ff`, gets a 404.
  *
  * `PORT` picks the port. `DIST_DIR` overrides the directory served.
  */
@@ -27,6 +28,21 @@ export const PORT = Number(process.env.PORT ?? 3000)
 
 export function distFile(pathname: string, root: URL = DIST_ROOT) {
   return Bun.file(new URL(`.${pathname}`, root))
+}
+
+/**
+ * Whether a path can name a file at all. An escape that is not UTF-8, a NUL
+ * and an escaped separator cannot. `Bun.file` throws on most of them, which
+ * would answer 500.
+ */
+function namesFile(pathname: string): boolean {
+  if (/%(00|2f|5c)/i.test(pathname)) return false
+  try {
+    decodeURIComponent(pathname)
+    return true
+  } catch {
+    return false
+  }
 }
 
 const APP_ROUTE = /^\/app(\/|$)/
@@ -44,6 +60,7 @@ export function createFetch(root: URL = DIST_ROOT) {
 
   return async function fetch(req: Request): Promise<Response> {
     const { pathname } = new URL(req.url)
+    if (!namesFile(pathname)) return new Response('Not Found', { status: 404 })
 
     if (pathname.startsWith('/wasm/')) {
       if (!(await file(pathname).exists())) {
