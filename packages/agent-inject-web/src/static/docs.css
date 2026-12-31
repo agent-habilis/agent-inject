@@ -280,7 +280,7 @@
   display: grid;
   gap: 2px;
   width: 16rem;
-  max-height: 75dvh;
+  max-height: calc(100dvh - var(--under-bar) - var(--gap));
   overflow-y: auto;
   padding: var(--space-2);
   border-radius: var(--radius-md);
