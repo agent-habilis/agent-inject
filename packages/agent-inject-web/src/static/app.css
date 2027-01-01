@@ -74,7 +74,13 @@
 /* The progress of an upload, on the row's bottom edge and out of its flow, so
    the row keeps its height: the empty part hatched, as visage draws a track. */
 .upload-progress { display: block; height: 4px; position: absolute; inset: auto 0 0; border-radius: var(--radius-pill); background: var(--hatch); overflow: hidden; }
-.upload-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--accent-soft); transition: width var(--slow) var(--ease); }
+.upload-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width var(--slow) var(--ease); }
+
+/* Forced colours drop the white of the bar. */
+@media (forced-colors: active) {
+  .upload-progress { border: 1px solid CanvasText; }
+  .upload-progress > span { background: CanvasText; }
+}
 
 /* The camera is a dialog in glass over the page, which dims and does not blur:
    its own blur needs the page sharp to have something to show. */

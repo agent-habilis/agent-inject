@@ -38,7 +38,7 @@ const AddCard = component<{
         <h2 class="h3">{props.title}</h2>
         <div class="quiet">{props.text}</div>
       </div>
-      <button type="button" class="btn btn--primary" data-testid={props.testId} onclick={() => props.onclick()}>
+      <button type="button" class="btn" data-testid={props.testId} onclick={() => props.onclick()}>
         {props.action}
       </button>
     </section>

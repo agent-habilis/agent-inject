@@ -367,7 +367,7 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
             reason={current.detail ?? current.reason}
             action={
               looksLikeTicket(ticket) ? (
-                <button type="button" class="btn" onclick={() => start()}>
+                <button type="button" class="btn btn--primary" onclick={() => start()}>
                   Try again
                 </button>
               ) : null

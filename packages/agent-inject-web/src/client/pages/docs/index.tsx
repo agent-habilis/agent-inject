@@ -87,7 +87,7 @@ export const DocsPage = component<{ pages: readonly DocPage[]; at: number }>(fun
                 <span></span>
               )}
               {next && (
-                <a class="btn btn--primary btn--lg" href={next.href}>
+                <a class="btn btn--lg" href={next.href}>
                   {next.title}
                   <span class="i i-arrow-right" attrs={hidden}></span>
                 </a>

@@ -1,6 +1,5 @@
-/* The docs, on visage and site.css: the look of agent-gossip.com's docs, in
-   purple. A short line, and the accent only for what can be pressed or says
-   where you are. */
+/* The docs, on visage and site.css: the look of agent-gossip.com's docs. A
+   short line, and no colour: the page you are on has a ground and a bold name. */
 
 .docs {
   display: grid;
@@ -60,8 +59,8 @@
   font-weight: var(--weight-body);
 }
 .sidebar .pill[aria-current='page'] {
-  background: color-mix(in srgb, var(--accent-soft) 18%, transparent);
-  color: var(--accent-soft);
+  background: var(--fill3);
+  color: var(--text-strong);
   font-weight: 600;
 }
 .toc {
@@ -77,7 +76,7 @@
   text-decoration: none;
 }
 .toc a:hover {
-  border-color: var(--accent-soft);
+  border-color: var(--accent);
   color: var(--text-strong);
 }
 /* Inside its own scroller, which would cut an outline off. */
@@ -123,15 +122,6 @@
 .article strong {
   color: var(--text-strong);
   font-weight: 600;
-}
-.article a:not(.btn) {
-  color: var(--accent-soft);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--accent-soft) 45%, transparent);
-  text-underline-offset: 0.18em;
-}
-.article a:not(.btn):hover {
-  text-decoration-color: currentColor;
 }
 
 /* ---- code ---- */
@@ -203,15 +193,23 @@
   gap: var(--space-3);
   padding: var(--space-5);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--accent) 32%, var(--bg));
+  background: var(--bg2);
 }
 .callout::before {
   content: '';
   width: 1.2rem;
   height: 1.2rem;
-  background: var(--accent-soft);
+  background: var(--accent);
   -webkit-mask: url("/icons/info.svg") center / contain no-repeat;
   mask: url("/icons/info.svg") center / contain no-repeat;
+}
+@media (forced-colors: active) {
+  .callout {
+    border: 1px solid CanvasText;
+  }
+  .callout::before {
+    background: CanvasText;
+  }
 }
 .callout > :last-child {
   margin-bottom: 0;
@@ -283,7 +281,9 @@
   white-space: nowrap;
 }
 .site-menu-panel .pill[aria-current] {
-  color: var(--accent-soft);
+  background: var(--fill3);
+  color: var(--text-strong);
+  font-weight: 600;
 }
 .site-menu-panel .pill:focus-visible {
   outline-offset: -3px;

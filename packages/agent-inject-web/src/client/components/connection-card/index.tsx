@@ -91,7 +91,7 @@ export const ConnectionCard = component<{
         {code !== undefined && <AgentPrompt code={code} />}
         {onReconnect && phase?.kind === 'failed' && <div class="quiet">{phase.reason}</div>}
         {onReconnect && (
-          <button type="button" class="btn" data-testid="reconnect" onclick={() => onReconnect()}>
+          <button type="button" class="btn btn--primary" data-testid="reconnect" onclick={() => onReconnect()}>
             Reconnect
           </button>
         )}

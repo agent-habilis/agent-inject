@@ -2,20 +2,44 @@
    the phone page under `/app`, on the visage design system
    (vendor/visage/system.css).
    The look of agent-gossip.com and agent-tunnel.net: their hero, site bar,
-   boxes, glass and footer, in purple. docs.css and app.css add what is theirs. */
+   boxes, glass and footer. docs.css and app.css add what is theirs. */
 
-/* The accent: visage's purple, dimmed, where agent-tunnel keeps the blue.
-   --accent fills, under white; --accent-soft is text and symbols on a dark
-   card. Mixed from the name, so both follow visage's high-contrast colors.
-   The favicon (client/components/mascot/) has the fill written out. */
+/* The colour of the site is --brand. Only the hero has it, and the mascot, which
+   has its own drawing (client/components/mascot/). Everything else is neutral:
+   --accent, white, fills the main button, under black, and marks what the
+   colour would. A case that needs the colour is 1 line with --brand. The same 2
+   names as on our other sites. Colours that stay say a state: green, yellow,
+   orange, red. */
 :root {
-  --accent: color-mix(in srgb, var(--purple) 62%, black);
-  --accent-soft: color-mix(in srgb, var(--purple) 50%, rgb(190 190 200));
-  --focus: var(--accent-soft);
+  --brand: rgb(176 60 196);
+  --accent: var(--label);
+  --accent-hover: rgb(218 218 222);
+  --accent-press: rgb(190 190 196);
+  --on-accent: rgb(23 23 26);
+  --focus: var(--label);
+  --link-line: var(--gray);
+  --selection: var(--gray2);
 }
-/* Links are text on a dark card. */
-:is(.prose, .lead, .note, .empty) a:not([class]) {
-  color: var(--accent-soft);
+/* The gap to the ring shows the dark ground, so it is seen on a white button too. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Links in text: as the words around them, with a gray line under them. */
+:is(.prose, .lead, .note, .empty) a:not([class]),
+.article a:not(.btn) {
+  color: var(--label);
+  text-decoration: underline;
+  text-decoration-color: var(--link-line);
+  text-underline-offset: 0.18em;
+}
+@media (hover: hover) {
+  :is(.prose, .lead, .note, .empty) a:not([class]):hover,
+  .article a:not(.btn):hover {
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+    text-underline-offset: 0.18em;
+  }
 }
 .brand-mark {
   flex: none;
@@ -23,7 +47,8 @@
   height: 32px;
 }
 ::selection {
-  background: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--selection);
+  color: var(--label);
 }
 
 html {
@@ -163,7 +188,7 @@ textarea,
 .i-check { --i: url("/icons/check.svg"); }
 .i-alert { --i: url("/icons/circle-alert.svg"); }
 
-/* ---- the landing page: the boxes of agent-gossip.com, in purple ---- */
+/* ---- the landing page: the boxes of agent-gossip.com ---- */
 .landing {
   --pad: 32px;
 }
@@ -173,7 +198,6 @@ textarea,
   --text-quiet: var(--label);
   --fill3: rgb(0 0 0 / 0.2);
   --fill2: rgb(0 0 0 / 0.3);
-  --focus: var(--label);
   position: relative;
   isolation: isolate;
   display: grid;
@@ -185,7 +209,7 @@ textarea,
   min-height: min(680px, calc(100svh - 104px));
   padding: clamp(28px, 5cqi, 64px);
   overflow: hidden;
-  background: linear-gradient(rgb(176 60 196), rgb(136 32 150));
+  background: linear-gradient(var(--brand), rgb(136 32 150));
   color: var(--label);
 }
 .hero-text {
@@ -405,17 +429,15 @@ textarea,
   }
 }
 
-/* A filled button keeps its colour under the pointer and while it is pressed,
-   below the layer that visage puts on it. visage's own .btn:hover and .btn:active
-   are more specific than .btn--primary and turn it gray. This can go once visage
-   has the fix. */
+/* The main button, 1 in a view at most: white, a bit darker under the pointer and
+   while it is pressed. Disabled, it has the gray of every disabled button. */
 @media (hover: hover) {
   .btn--primary:hover {
-    background-color: var(--accent);
+    background: var(--accent-hover);
   }
 }
 .btn--primary:active {
-  background-color: var(--accent);
+  background: var(--accent-press);
 }
 
 /* The copy buttons, inverted: white, the symbol or word in the colour of the card. */
@@ -602,14 +624,15 @@ textarea,
   width: calc(2lh + 2px);
   height: calc(2lh + 2px);
 }
-/* The logo and its name link to agent-habilis.com: the text keeps its colours, and the name takes the accent on hover. */
+/* The logo and its name link to agent-habilis.com: the text keeps its colours, and the name has a line under it on hover. */
 .habilis-link {
   color: inherit;
   text-decoration: none;
   border-radius: var(--radius-sm);
 }
 .habilis-link:hover .strong {
-  color: var(--accent-soft);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 /* Both lines at the size of the pills beside them (visage's small button: --size-body). */
 .habilis-link .strong,
