@@ -444,6 +444,21 @@ textarea,
   background: var(--accent-press);
 }
 
+/* The copy button of a command row is white, its symbol in the colour of the
+   card, and under the pointer as the main button. The one on a code block is gray. */
+.field > .icon-btn {
+  background: var(--accent);
+  color: var(--surface-card);
+}
+@media (hover: hover) {
+  .field > .icon-btn:hover {
+    background: var(--accent-hover);
+    color: var(--surface-card);
+  }
+}
+.field > .icon-btn:active {
+  background: var(--accent-press);
+}
 /* visage clips the text of a field (overflow: hidden, for the ellipsis) at
    line-height 1, which cuts the descenders of g, j, p, y. Room below the line. */
 .field .mono {
