@@ -192,13 +192,13 @@
   border-top: 0.5px solid var(--separator);
 }
 
-/* ---- a notice: its symbol and title in the colour of its kind, on a tint of it, then white words ---- */
+/* ---- a notice: its symbol and title in the colour of its kind, on a tint of it, and white words under both ---- */
 .callout {
   --notice: rgb(92 184 255);
   --notice-icon: url("/icons/info.svg");
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr);
-  column-gap: 14px;
+  column-gap: 10px;
   padding: 18px 20px;
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--notice) 15%, black);
@@ -217,15 +217,17 @@
   align-self: center;
   width: 22px;
   height: 22px;
+  /* As under the title, so that both have 1 middle. */
+  margin-bottom: 8px;
   background: var(--notice);
   -webkit-mask: var(--notice-icon) center / contain no-repeat;
   mask: var(--notice-icon) center / contain no-repeat;
 }
-.callout > * {
-  grid-column: 2;
+.callout > :not(.callout-title) {
+  grid-column: 1 / -1;
 }
 .article .callout-title {
-  margin-bottom: 0;
+  margin-bottom: 8px;
   color: var(--notice);
   font-weight: 600;
 }
