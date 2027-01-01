@@ -422,6 +422,12 @@ test('an old link opens too, and its ticket leaves the path', async () => {
   expect(location.pathname + location.search + location.hash).toBe('/app/inject?transport=relay#ticket=3xYz')
 })
 
+test('below the path of a shared site, an old link keeps that path', async () => {
+  await open('/share/_site/Kq3zXv9a/f1/app/inject/3xYz')
+  expect(host.querySelector('[data-testid="inject-page"]')).not.toBeNull()
+  expect(location.pathname + location.hash).toBe('/share/_site/Kq3zXv9a/f1/app/inject#ticket=3xYz')
+})
+
 test('an old link with a bad option loses its ticket from the path too', async () => {
   await open('/app/inject/3xYz?transport=udp')
   expect(host.querySelector('[data-testid="inject-failed"]')?.textContent).toContain('bad option')

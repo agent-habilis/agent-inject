@@ -28,7 +28,7 @@ import {
   parseOverrides,
   reconnectDelayMs,
 } from '../../utils/client/index.ts'
-import { APP_BASE, looksLikeTicket, sessionOf, ticketUrl } from '../../utils/ticket/index.ts'
+import { codeUrl, looksLikeTicket, sessionOf, ticketUrl } from '../../utils/ticket/index.ts'
 import { type Item, UploadQueue, isIdle } from '../../utils/upload-queue/index.ts'
 
 /** Dials in a row that may fail, with no connection yet, before the page gives up and asks. */
@@ -413,7 +413,7 @@ async function openRoute(): Promise<Route> {
   // The ticket of an old link leaves the path, whatever comes next: from here on
   // a reload, or a copy of the address, shows it to no server.
   if (session?.kind === 'ticket' && session.inPath) {
-    history.replaceState(null, '', ticketUrl(session.ticket, location.search))
+    history.replaceState(null, '', ticketUrl(session.ticket, location))
   }
   const overrides = parseOverrides()
   // A mistake in the link, not a network problem, so it fails at once instead
@@ -423,7 +423,7 @@ async function openRoute(): Promise<Route> {
   if (session?.kind === 'code') return { kind: 'session', ticket: session.code, invited: true }
   try {
     const code = await createInvite()
-    history.replaceState(null, '', `${APP_BASE}/inject${location.search}#${code}`)
+    history.replaceState(null, '', codeUrl(code, location))
     return { kind: 'session', ticket: code, invited: true }
   } catch (error) {
     return { kind: 'bad', title: 'Could not start', error: message(error) }

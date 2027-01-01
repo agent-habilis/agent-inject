@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { looksLikeTicket, sessionOf, ticketUrl } from './index.ts'
+import { codeUrl, looksLikeTicket, sessionOf, ticketUrl } from './index.ts'
 
 const at = (pathname: string, hash = '') => sessionOf({ pathname, hash })
 
@@ -36,7 +36,7 @@ test('a ticket is never a code, nor a code a ticket: = is not Base58', () => {
 })
 
 test('the address of a ticket keeps the options in the query, and the ticket out of it', () => {
-  const url = new URL(ticketUrl('3xYz', '?transport=relay'), 'https://a.example')
+  const url = new URL(ticketUrl('3xYz', { pathname: '/app/inject/3xYz', search: '?transport=relay' }), 'https://a.example')
   expect(url.pathname + url.search).toBe('/app/inject?transport=relay')
   expect(sessionOf(url)).toEqual({ kind: 'ticket', ticket: '3xYz' })
 })
@@ -47,3 +47,20 @@ test('Base58 excludes 0, O, I and l', () => {
     expect(looksLikeTicket(bad)).toBe(false)
   }
 })
+
+// agent-tunnel shows a shared server below a path of its own, and finds the
+// site of a click by the address of the page.
+for (const base of ['', '/share/_site/Kq3zXv9a/f1']) {
+  test(`the address keeps what is before /app: "${base}"`, () => {
+    for (const path of ['/app', '/app/', '/app/inject', '/app/inject/', '/app/inject/3xYz', '/app/files/3xYz']) {
+      const from = { pathname: base + path, search: '?transport=relay' }
+      expect(codeUrl('3xYz', from)).toBe(`${base}/app/inject?transport=relay#3xYz`)
+      expect(ticketUrl('3xYz', from)).toBe(`${base}/app/inject?transport=relay#ticket=3xYz`)
+    }
+    expect(at(`${base}/app`)).toBeNull()
+    expect(at(`${base}/app/inject`, '#3xYz')).toEqual({ kind: 'code', code: '3xYz' })
+    expect(at(`${base}/app/inject`, '#ticket=3xYz')).toEqual({ kind: 'ticket', ticket: '3xYz' })
+    expect(at(`${base}/app/inject/3xYz`)).toEqual({ kind: 'ticket', ticket: '3xYz', inPath: true })
+    expect(at(`${base}/app/inject/3xYz/extra`)).toBeNull()
+  })
+}

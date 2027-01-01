@@ -10,10 +10,19 @@
  * A link of an older agent-inject has its ticket in the path,
  * `/app/inject/<ticket>`. It still opens, and the page then moves the ticket to
  * the hash.
+ *
+ * The site can be below a path of its own, as through `agent-tunnel port`, which
+ * finds the site of a click by the address of the page. So an address that the
+ * page writes keeps what it has before `/app`.
  */
 
 /** Where the phone page is mounted. */
 export const APP_BASE = '/app'
+
+/** What `pathname` has before {@link APP_BASE}: nothing for a site at the root. */
+function siteBase(pathname: string): string {
+  return /^(.*?)\/app(?:\/|$)/.exec(pathname)?.[1] ?? ''
+}
 
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]+$/
 
@@ -36,7 +45,7 @@ export type Session =
  * start a session of its own.
  */
 export function sessionOf({ pathname, hash }: { pathname: string; hash: string }): Session | null {
-  const [base, view, segment, ...rest] = pathname.split('/').filter(Boolean)
+  const [base, view, segment, ...rest] = pathname.slice(siteBase(pathname).length).split('/').filter(Boolean)
   if (`/${base}` !== APP_BASE || view !== 'inject' || rest.length > 0) return null
   if (segment !== undefined) return { kind: 'ticket', ticket: segment, inPath: true }
   if (hash.startsWith(TICKET)) return { kind: 'ticket', ticket: hash.slice(TICKET.length) }
@@ -44,7 +53,19 @@ export function sessionOf({ pathname, hash }: { pathname: string; hash: string }
   return code === '' ? null : { kind: 'code', code }
 }
 
-/** The address of a ticket on this site, with the options of the query `search`. */
-export function ticketUrl(ticket: string, search: string): string {
-  return `${APP_BASE}/inject${search}${TICKET}${ticket}`
+/** The page that the new address is for: its site and the options of its query stay. */
+type From = { pathname: string; search: string }
+
+function sessionUrl({ pathname, search }: From, hash: string): string {
+  return `${siteBase(pathname)}${APP_BASE}/inject${search}${hash}`
+}
+
+/** The address of the session of a ticket, on the site of the page at `from`. */
+export function ticketUrl(ticket: string, from: From): string {
+  return sessionUrl(from, TICKET + ticket)
+}
+
+/** The address of a session that started on the page at `from`. */
+export function codeUrl(code: string, from: From): string {
+  return sessionUrl(from, `#${code}`)
 }
