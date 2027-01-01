@@ -14,7 +14,7 @@
   max-width: 72ch;
   justify-self: center;
   outline: none;
-  font-size: var(--size-lead);
+  font-size: var(--size-body);
   line-height: 1.6;
   overflow-wrap: break-word;
   /* Text to read and to quote: site.css turns the selection off. */
@@ -67,7 +67,6 @@
 .toc {
   display: grid;
   gap: var(--space-3);
-  font-size: var(--size-label);
 }
 .toc a {
   display: block;
@@ -128,7 +127,7 @@
 /* ---- code ---- */
 .article code {
   font-family: var(--font-mono);
-  font-size: 0.88em;
+  font-size: 1em;
 }
 .article :not(pre) > code {
   padding: 0.12em 0.4em;
@@ -159,9 +158,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.code-block pre code {
-  font-size: 0.82em;
-}
 .code-block .icon-btn {
   margin: var(--space-2) var(--space-2) var(--space-2) 0;
   background: var(--bg3);
@@ -176,7 +172,6 @@
   border-collapse: collapse;
   border-radius: var(--radius-md);
   background: var(--bg2);
-  font-size: var(--size-body);
   line-height: 1.45;
 }
 .article :is(th, td) {
@@ -186,7 +181,6 @@
 }
 .article th {
   color: var(--text-quiet);
-  font-size: var(--size-label);
 }
 .article tbody td {
   border-top: 0.5px solid var(--separator);

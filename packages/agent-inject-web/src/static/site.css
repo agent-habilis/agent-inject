@@ -120,6 +120,23 @@ textarea,
   }
 }
 
+/* 1 size for all text, the body size of the system, and nothing smaller: what has
+   less weight has the colour of second text. The names stay, for the rules of
+   visage that use them. The selector is as strong as the one of its scale. */
+:root[data-scale='ios'] {
+  --size-caption2: 1rem;
+  --size-caption: 1rem;
+  --size-label: 1rem;
+  --size-body: 1rem;
+  --size-lead: 1rem;
+  --lh-body: 1.4;
+  --badge-h: 28px;
+}
+/* visage draws code a little smaller than the text around it. */
+.mono {
+  font-size: 1em;
+}
+
 /* The gap from the top: over the first box of the page, and over the bar once it
    sticks, so a bar that comes first does not move. visage adds the top safe area,
    but in a Safari tab that is not 0 only when iPadOS folds its toolbar into
@@ -342,7 +359,7 @@ textarea,
   background: var(--step-bg);
   color: var(--label);
   font-family: var(--font-rounded);
-  font-size: 15px;
+  font-size: var(--size-body);
   font-weight: 700;
 }
 @media (prefers-contrast: more) {
@@ -418,7 +435,6 @@ textarea,
   font-weight: 600;
 }
 .feature .quiet {
-  font-size: 15px;
   text-wrap: pretty;
 }
 /* Forced colours drop the gray: an edge for the circle. */
