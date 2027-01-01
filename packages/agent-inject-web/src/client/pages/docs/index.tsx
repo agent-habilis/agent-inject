@@ -60,7 +60,7 @@ export const DocsPage = component<{ pages: readonly DocPage[]; at: number }>(fun
       <>
         <SiteBar page="docs" docsHref={page.href} menu={<SiteMenu pages={links} open={page.href} />} />
         <div class="docs">
-          <nav class="docs-side sidebar" attrs={{ 'aria-labelledby': 'h-docs' }}>
+          <nav class="sidebar" attrs={{ 'aria-labelledby': 'h-docs' }}>
             <h2 class="eyebrow" id="h-docs">
               Docs
             </h2>

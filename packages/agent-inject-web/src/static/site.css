@@ -1,7 +1,8 @@
-/* The site styles of both pages, the landing page at `/` and the phone page
-   under `/app`, on the visage design system (vendor/visage/system.css).
+/* The styles of every page, the landing page at `/`, the docs under `/docs` and
+   the phone page under `/app`, on the visage design system
+   (vendor/visage/system.css).
    The look of agent-gossip.com and agent-tunnel.net: their hero, site bar,
-   boxes, glass and footer, in purple. app.css adds the phone page's own. */
+   boxes, glass and footer, in purple. docs.css and app.css add what is theirs. */
 
 /* The accent: visage's purple, dimmed, where agent-tunnel keeps the blue.
    --accent fills, under white; --accent-soft is text and symbols on a dark

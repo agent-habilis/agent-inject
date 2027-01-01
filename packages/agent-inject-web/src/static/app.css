@@ -72,7 +72,6 @@
 .upload-progress { display: block; height: 4px; position: absolute; inset: auto 0 0; border-radius: var(--radius-pill); background: var(--hatch); overflow: hidden; }
 .upload-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--accent-soft); transition: width var(--slow) var(--ease); }
 
-
 /* The camera is a dialog in glass over the page, which dims and does not blur:
    its own blur needs the page sharp to have something to show. */
 .camera-card { width: min(560px, calc(100vw - 2 * var(--margin))); max-height: calc(100dvh - 2 * var(--margin)); margin: auto; border: 0; color: var(--text); background: var(--glass-fill-thick); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge); }
