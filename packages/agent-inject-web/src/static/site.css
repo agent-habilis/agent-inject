@@ -268,10 +268,11 @@ textarea,
   padding: calc(var(--pad) - var(--inset)) calc(var(--pad) - var(--inset)) 0;
 }
 
-/* Connected steps, in How it works and in the docs: numbered circles on a line, as the steps of agent-gossip's docs
-   (.nextra-steps). Each step draws the line down to the next one, so it ends at
-   the last circle. The circles, on the first line of their titles, cover its ends.
-   The soft accent: the dim one is too dark for a line of 1px on this gray. */
+/* Connected steps, in How it works and in the docs: numbered circles on a line,
+   all gray, so the titles lead. The same names and values as on our other sites.
+   Each step draws the line from its circle down to the next one, so the line
+   ends at the last circle. The circles are solid: they look the same on a card
+   and on the page. */
 .how {
   display: grid;
   gap: var(--space-5);
@@ -279,6 +280,13 @@ textarea,
 .connected-steps {
   --step: 2rem;
   --step-gap: var(--space-5);
+  /* From the top of a step to the middle of its circle: the middle of the first
+     line of the title, also of a title that takes 2. */
+  --step-mid: calc(var(--size-h3) * 0.61);
+  --step-bg: var(--gray4);
+  --step-line: var(--gray3);
+  /* Between a circle and the line, above and below. */
+  --step-line-gap: 6px;
   counter-reset: step;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -296,11 +304,12 @@ textarea,
 .connected-steps > li:not(:last-child)::before {
   content: '';
   position: absolute;
-  top: 0;
-  bottom: calc(var(--step-gap) * -1);
-  left: calc(var(--step) / 2);
-  width: 1px;
-  background: var(--accent-soft);
+  top: calc(var(--step-mid) + var(--step) / 2 + var(--step-line-gap));
+  bottom: calc(var(--step) / 2 + var(--step-line-gap) - var(--step-gap) - var(--step-mid));
+  left: calc(var(--step) / 2 - 1px);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--step-line);
 }
 .connected-steps h3 {
   position: relative;
@@ -309,8 +318,7 @@ textarea,
 .connected-steps h3::before {
   content: counter(step);
   position: absolute;
-  /* The middle of the first line, also of a title that takes 2. */
-  top: calc(var(--size-h3) * 0.61);
+  top: var(--step-mid);
   left: calc((var(--step) + var(--space-4)) * -1);
   translate: 0 -50%;
   display: grid;
@@ -318,10 +326,28 @@ textarea,
   width: var(--step);
   height: var(--step);
   border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--bg);
-  font-size: var(--size-label);
+  background: var(--step-bg);
+  color: var(--label);
+  font-family: var(--font-rounded);
+  font-size: 15px;
   font-weight: 700;
+}
+@media (prefers-contrast: more) {
+  .connected-steps {
+    --step-line: var(--gray);
+  }
+  .connected-steps h3::before {
+    box-shadow: inset 0 0 0 1px var(--gray);
+  }
+}
+/* Forced colours drop the grays: an edge for the circle, a system colour for the line. */
+@media (forced-colors: active) {
+  .connected-steps {
+    --step-line: CanvasText;
+  }
+  .connected-steps h3::before {
+    border: 1px solid CanvasText;
+  }
 }
 
 /* Features: 1 box, with a box in it for each. They are as far from each other as
