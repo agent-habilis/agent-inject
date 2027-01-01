@@ -45,12 +45,9 @@
 }
 /* A move to another page of the site cross-fades, as on our other sites, Back and
    Forward too. Every page here is a document, so the browser does it alone, and
-   one that cannot changes the page at once. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-}
+   one that cannot changes the page at once. What turns it on, @view-transition,
+   is in the head of each page: Chrome can show a page before it has applied a
+   style sheet's, and then skips the fade. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.25s;
