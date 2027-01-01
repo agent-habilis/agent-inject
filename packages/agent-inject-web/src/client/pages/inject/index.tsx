@@ -409,7 +409,7 @@ type Route =
  * code takes a moment to make: once `isCurrent` says no, the address is that of
  * another session, and stays.
  */
-async function openRoute(invite: () => Promise<string>, isCurrent: () => boolean): Promise<Route> {
+async function openRoute(isCurrent: () => boolean): Promise<Route> {
   // Start the wasm fetch and compile now: it is the largest download on the
   // connect path, and the promise memo makes the later real call free.
   loadWasm().catch(() => {})
@@ -426,7 +426,7 @@ async function openRoute(invite: () => Promise<string>, isCurrent: () => boolean
   if (session?.kind === 'ticket') return { kind: 'session', ticket: session.ticket, invited: false }
   if (session?.kind === 'code') return { kind: 'session', ticket: session.code, invited: true }
   try {
-    const code = await invite()
+    const code = await createInvite()
     if (isCurrent()) history.replaceState(null, '', codeUrl(code, location))
     return { kind: 'session', ticket: code, invited: true }
   } catch (error) {
@@ -439,8 +439,7 @@ async function openRoute(invite: () => Promise<string>, isCurrent: () => boolean
  * the same for every session; in the browser, the address names the
  * session, and it takes over.
  */
-export const InjectPage = component<{ invite?: () => Promise<string> }>(function* InjectPage(props) {
-  const invite = props.invite ?? createInvite
+export const InjectPage = component(function* InjectPage() {
   const route = signal<Route>({ kind: 'starting' })
   const screen = () => {
     const now = route.value
@@ -472,7 +471,7 @@ export const InjectPage = component<{ invite?: () => Promise<string> }>(function
     const turn = ++opens
     // A newer address may open in the meantime.
     const isCurrent = () => !this.aborted.aborted && turn === opens
-    const opened = await openRoute(invite, isCurrent)
+    const opened = await openRoute(isCurrent)
     if (isCurrent()) route.value = opened
   }
   // Another link in the same tab changes only the hash, and loads no page.

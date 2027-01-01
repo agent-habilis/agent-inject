@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import { flushSync, render } from 'visage-dom'
 import type { Root } from 'visage-dom'
 
+import * as client from '../../utils/client/index.ts'
 import type { Connection } from '../../utils/client/index.ts'
 import { InjectPage, InjectSession } from './index.tsx'
 
@@ -440,16 +441,21 @@ test('a code opens the session that started here, with its prompt', async () => 
   expect(location.pathname + location.hash).toBe('/app/inject#3xYz')
 })
 
-test('a code that comes after the page moved to another session leaves its address alone', async () => {
-  happyDOM.setURL('http://localhost/app/inject')
+/** Makes no code: `answer` does, when the test says so. */
+function pendingInvite() {
   const codes: ((code: string) => void)[] = []
-  root = render(InjectPage({ invite: () => new Promise((resolve) => codes.push(resolve)) }), host)
-  await settle()
-  expect(codes.length).toBe(1)
+  const spy = spyOn(client, 'createInvite').mockImplementation(() => new Promise((resolve) => codes.push(resolve)))
+  return { codes, [Symbol.dispose]: () => spy.mockRestore() }
+}
+
+test('a code that comes after the page moved to another session leaves its address alone', async () => {
+  using invite = pendingInvite()
+  await open('/app/inject')
+  expect(invite.codes.length).toBe(1)
   happyDOM.setURL('http://localhost/app/inject#ticket=4abc')
   window.dispatchEvent(new Event('hashchange'))
   await settle()
-  codes[0]?.('3xYz')
+  invite.codes[0]?.('3xYz')
   await settle()
   expect(location.pathname + location.hash).toBe('/app/inject#ticket=4abc')
   expect(host.querySelector('[data-testid="inject-page"]')).not.toBeNull()
@@ -457,21 +463,20 @@ test('a code that comes after the page moved to another session leaves its addre
 })
 
 test('a code that comes after the page is gone leaves the address alone', async () => {
-  happyDOM.setURL('http://localhost/app/inject')
-  let answer: (code: string) => void = () => {}
-  root = render(InjectPage({ invite: () => new Promise((resolve) => (answer = resolve)) }), host)
-  await settle()
-  root.unmount()
+  using invite = pendingInvite()
+  await open('/app/inject')
+  expect(invite.codes.length).toBe(1)
+  root?.unmount()
   root = null
-  answer('3xYz')
+  invite.codes[0]?.('3xYz')
   await settle()
   expect(location.pathname + location.hash).toBe('/app/inject')
 })
 
 test('a new session puts its code into the address', async () => {
-  happyDOM.setURL('http://localhost/app/inject?transport=relay')
-  root = render(InjectPage({ invite: () => Promise.resolve('3xYz') }), host)
-  await settle()
+  using invite = pendingInvite()
+  await open('/app/inject?transport=relay')
+  invite.codes[0]?.('3xYz')
   await settle()
   expect(location.pathname + location.search + location.hash).toBe('/app/inject?transport=relay#3xYz')
   expect(text('agent-prompt-text')).toContain('start_inject with the code 3xYz')
