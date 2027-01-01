@@ -31,8 +31,8 @@
   max-height: calc(100dvh - var(--under-bar) - var(--gap));
   overflow-y: auto;
 }
-/* The pages: a list on a line, as the list on the other side. No box, no gaps, so
-   the line has no breaks, and its part at the open page is white. */
+/* The pages at the left, the sections at the right: each a list on a line. No box,
+   no gaps, so the line has no breaks. At the left, its part at the open page is white. */
 .sidebar ul,
 .toc ul {
   display: grid;
@@ -40,9 +40,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.toc ul {
-  gap: 2px;
 }
 .sidebar a {
   display: block;
