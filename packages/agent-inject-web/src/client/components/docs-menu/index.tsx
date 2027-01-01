@@ -1,5 +1,5 @@
 /**
- * The pages of the docs, beside the article on a wide window: a list on a line.
+ * The pages of the docs, beside the article on a wide window: a plain list.
  * It works with no script. The script only scrolls the list, not the window, to
  * the open page, where the window is too low for the whole list.
  */
@@ -16,7 +16,7 @@ export const DocsMenu = component<{ pages: DocLink[]; open: string }>(function* 
       <ul attrs={LIST}>
         {props.pages.map(({ href, title }) => (
           <li>
-            <a href={href} attrs={href === props.open ? { 'aria-current': 'page' } : {}}>
+            <a class="pill" href={href} attrs={href === props.open ? { 'aria-current': 'page' } : {}}>
               {title}
             </a>
           </li>

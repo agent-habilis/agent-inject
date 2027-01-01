@@ -31,8 +31,8 @@
   max-height: calc(100dvh - var(--under-bar) - var(--gap));
   overflow-y: auto;
 }
-/* The pages at the left, the sections at the right: each a list on a line. No box,
-   no gaps, so the line has no breaks. At the left, its part at the open page is white. */
+/* The pages at the left: a plain list with no box, and only the open page has a
+   ground. The sections at the right: a list on a line, with no gaps to break it. */
 .sidebar ul,
 .toc ul {
   display: grid;
@@ -41,29 +41,27 @@
   padding: 0;
   list-style: none;
 }
-.sidebar a {
-  display: block;
-  padding: 9px 0 9px 16px;
-  border-left: 2px solid var(--separator);
-  color: var(--text-quiet);
-  font-size: var(--size-lead);
-  line-height: 1;
-  text-decoration: none;
+.sidebar ul {
+  gap: 2px;
+}
+/* A long name wraps: the pill grows, and its corners stay those of 1 line. */
+.sidebar .pill {
+  display: flex;
+  width: 100%;
+  height: auto;
+  min-height: var(--nav-row);
+  padding-block: var(--space-2);
+  border-radius: calc(var(--nav-row) / 2);
+  line-height: 1.25;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
-@media (hover: hover) {
-  .sidebar a:hover {
-    color: var(--text-strong);
-  }
-}
-.sidebar a[aria-current='page'] {
-  border-color: var(--label);
-  color: var(--label);
-  font-weight: 600;
+.sidebar .pill[aria-current='page'] {
+  background: var(--bg2);
 }
 @media (forced-colors: active) {
-  .sidebar a[aria-current='page'] {
-    border-color: Highlight;
+  .sidebar .pill[aria-current='page'] {
+    border: 2px solid Highlight;
   }
 }
 .toc {
