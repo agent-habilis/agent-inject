@@ -18,7 +18,6 @@ import { AddButtons } from '../../components/add-buttons/index.tsx'
 import { CameraSheet } from '../../components/camera/index.tsx'
 import { ConnectionCard, type Phase } from '../../components/connection-card/index.tsx'
 import { SiteBar } from '../../components/site-bar/index.tsx'
-import { SiteFooter } from '../../components/site-footer/index.tsx'
 import { ToastView } from '../../components/toast/index.tsx'
 import { UploadList } from '../../components/upload-list/index.tsx'
 import {
@@ -475,11 +474,9 @@ export const InjectPage = component(function* InjectPage() {
         return <InjectSession key={now.ticket} ticket={now.ticket} invited={now.invited} connect={connect} />
     }
   }
-  // The footer last, on every state: site.css keeps it at the bottom.
   const render = () => (
     <>
       {screen()}
-      <SiteFooter />
       <ToastView />
     </>
   )

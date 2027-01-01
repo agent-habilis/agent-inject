@@ -2,6 +2,10 @@
    the camera, the list of files and Done. As wide as every
    other page (visage's .site), and 1 column on a phone. */
 
+/* No footer here: under the last box is the page's own margin, clear of the
+   home bar of a phone. */
+.site { padding-bottom: calc(var(--margin) + env(safe-area-inset-bottom)); }
+
 /* The box of the connection: its title and its badge, and in a session that
    starts here the prompt for the agent. The badge is a little higher than the
    title, and takes no room for it: the title is where the other boxes have it. */

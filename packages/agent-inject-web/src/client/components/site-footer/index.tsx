@@ -1,7 +1,7 @@
 /**
  * The agent-habilis footer: its logo and name, linking to agent-habilis.com,
- * and its sibling projects. Any page of ours puts it last; `class` places it
- * in that page's layout.
+ * and its sibling projects. Every page but the app puts it last; `class`
+ * places it in that page's layout.
  */
 import { component } from 'visage-dom'
 

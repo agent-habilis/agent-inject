@@ -416,6 +416,15 @@ test('a link opens the session of its ticket, and asks for no agent', async () =
   expect(location.pathname + location.hash).toBe('/app/inject#ticket=3xYz')
 })
 
+test('the app has no footer, with a session or with a bad link', async () => {
+  for (const address of ['/app/inject#ticket=3xYz', '/app/inject?transport=udp#ticket=3xYz']) {
+    await open(address)
+    expect(host.querySelector('[data-testid="connection"]')).not.toBeNull()
+    expect(host.querySelector('footer')).toBeNull()
+    root?.unmount()
+  }
+})
+
 test('an old link opens too, and its ticket leaves the path', async () => {
   await open('/app/inject/3xYz?transport=relay')
   expect(host.querySelector('[data-testid="inject-page"]')).not.toBeNull()
