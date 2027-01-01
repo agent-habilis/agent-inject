@@ -1,0 +1,13 @@
+# cargo-deny: only the RustSec advisories gate, as in agent-tunnel. `cargo task ci` checks both lockfiles.
+[advisories]
+# By default, an unsound crate shows only if we depend on it directly: the browser client had
+# an affected tokio that no check named.
+unsound = "all"
+ignore = [
+  # Unmaintained, with no fixed version and no known vulnerability. Path: netlink-packet-core
+  # 0.8, through netdev 0.45 and the netwatch fork of net-tools.
+  { id = "RUSTSEC-2024-0436", reason = "paste: unmaintained, no fixed version, no known vulnerability; via netlink-packet-core 0.8 (netdev 0.45, netwatch fork)" },
+  # Unmaintained, with no fixed version and no known vulnerability. Paths: rmcp 3 and its
+  # schemars, and wmi 0.18 (Windows only) through the netwatch fork of net-tools.
+  { id = "RUSTSEC-2026-0543", reason = "chrono: unmaintained, no fixed version, no known vulnerability; via rmcp 3, and wmi 0.18 (netwatch fork, Windows only)" },
+]

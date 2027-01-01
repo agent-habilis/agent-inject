@@ -3,6 +3,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use xshell::Shell;
 
+mod audit;
 mod ci;
 mod dev;
 mod fmt;
@@ -52,6 +53,8 @@ enum Task {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
+    /// Check both lockfiles against the `RustSec` advisories (`deny.toml`).
+    Audit,
     /// Run the CI gate.
     Ci,
     /// Format source files.
@@ -109,6 +112,7 @@ fn main() -> ExitCode {
             port,
             args,
         } => dev::run(&sh, tailnet, port, &args),
+        Task::Audit => audit::run(&sh),
         Task::Ci => ci::run(&sh),
         Task::Fmt => fmt::run(&sh),
         Task::Lint => lint::run(&sh),

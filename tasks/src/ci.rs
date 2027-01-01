@@ -12,6 +12,10 @@ pub(crate) fn run(sh: &Shell) -> TaskOutcome {
     output::status("Checking", "formatting");
     crate::fmt::check(sh)?;
 
+    // A new advisory is not part of a diff, so this can fail with no change.
+    output::status("Checking", "advisories");
+    crate::audit::run(sh)?;
+
     output::status("Running", "clippy");
     cmd!(sh, "cargo clippy --workspace --all-targets -- -D warnings")
         .quiet()

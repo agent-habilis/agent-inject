@@ -114,7 +114,8 @@ web app's view library, which `bun install` fetches), and on macOS
 `brew install llvm` (Apple clang cannot build `ring` for wasm).
 
 ```sh
-cargo task ci         # the full gate: names, fmt, clippy, tests, web, wasm
+cargo task ci         # the full gate: names, fmt, advisories, clippy, tests, web, wasm
+cargo task audit      # the RustSec advisories of both lockfiles (deny.toml)
 cargo task web-wasm   # build the browser client into packages/agent-inject-wasm
 cargo task publish-web-image   # build the web app image (linux/arm64) and push it to the Gitea registry
 cargo task dev        # the web app on :3000 and agent-inject with its link there (see below)

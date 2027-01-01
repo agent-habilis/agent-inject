@@ -45,6 +45,12 @@ jobs:
           echo "wasm-bindgen resolved to $version"
           cargo install wasm-bindgen-cli --version "$version" --locked
 
+      # Prebuilt: `cargo install` would compile it for minutes. Pinned, so a
+      # new release does not change the gate without a commit.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.20.2
+
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
