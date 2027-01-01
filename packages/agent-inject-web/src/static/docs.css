@@ -137,6 +137,11 @@
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
+/* In a link it is blue too, on a darker ground: 4.5:1 and more. */
+.article a:not(.btn) code {
+  background: var(--bg2);
+  color: inherit;
+}
 .code-block {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
