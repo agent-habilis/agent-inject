@@ -56,7 +56,7 @@ server, so the server that gives out the page does not see it.
 Anyone who has the link can send files into the session, and can end it with
 **Done**. The link stops working when the session ends.
 
-> [!NOTE]
+> [!WARNING]
 > The code of a session that starts on the web page can do more. Anyone who has it
 > can also receive the files.
 

@@ -40,6 +40,17 @@ function blocks(html: string): Block[] {
     )
 }
 
+/**
+ * The kinds of notice, `> [!NOTE]` in the Markdown, and their titles. Note: good
+ * to know. Warning: the reader can give something away, lose something, or be
+ * surprised. Danger: something is deleted, or cannot be undone.
+ */
+const NOTICES = new Map([
+  ['note', 'Note'],
+  ['warning', 'Warning'],
+  ['danger', 'Danger'],
+])
+
 export function parseDoc(source: string, href: string): DocPage {
   const [, meta, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(source) ?? []
   const field = (name: string) => meta?.match(new RegExp(`^${name}: (.+)$`, 'm'))?.[1]
@@ -58,7 +69,12 @@ export function parseDoc(source: string, href: string): DocPage {
       return `<h${level} id="${id}">${inner}</h${level}>`
     })
     .replace(/<a href="https?:[^"]*"/g, '$& target="_blank" rel="noopener noreferrer"')
-    .replace(/<blockquote>\s*<p>\[!NOTE\]\s*([\s\S]*?)<\/blockquote>/g, '<div class="callout" role="note"><p>$1</div>')
+    .replace(/<blockquote>\s*<p>\[!(\w+)\]\s*([\s\S]*?)<\/blockquote>/g, (_, mark: string, inner: string) => {
+      const kind = mark.toLowerCase()
+      const name = NOTICES.get(kind)
+      if (!name) throw new Error(`${href}: no notice is of the kind ${mark}`)
+      return `<div class="callout callout--${kind}" role="note"><p class="callout-title">${name}</p><p>${inner}</div>`
+    })
 
   const content = html.split(/<!-- steps -->([\s\S]*?)<!-- \/steps -->/).flatMap((part, at): Block[] =>
     at % 2 === 0

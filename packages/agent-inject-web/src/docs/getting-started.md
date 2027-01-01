@@ -56,7 +56,7 @@ path of each file.
 
 <!-- /steps -->
 
-> [!NOTE]
+> [!WARNING]
 > Anyone who has the link can send files into the session until it ends. Keep
 > the link and the QR code to yourself.
 

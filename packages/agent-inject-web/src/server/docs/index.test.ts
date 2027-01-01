@@ -24,10 +24,21 @@ describe('parseDoc', () => {
     expect(after).toEqual({ kind: 'html', html: '<p>end</p>' })
   })
 
-  test('a note is a note', () => {
-    expect(doc('> [!NOTE]\n> Words.').content).toEqual([
-      { kind: 'html', html: '<div class="callout" role="note"><p>Words.</p>\n</div>' },
+  test.each([
+    ['NOTE', 'note', 'Note'],
+    ['WARNING', 'warning', 'Warning'],
+    ['DANGER', 'danger', 'Danger'],
+  ])('a notice of the kind %s has its class and its title', (mark, kind, title) => {
+    expect(doc(`> [!${mark}]\n> Words.`).content).toEqual([
+      {
+        kind: 'html',
+        html: `<div class="callout callout--${kind}" role="note"><p class="callout-title">${title}</p><p>Words.</p>\n</div>`,
+      },
     ])
+  })
+
+  test('a notice of another kind stops the build', () => {
+    expect(() => doc('> [!TIP]\n> Words.')).toThrow('the kind TIP')
   })
 
   test('a link to another site opens in a new tab, and one of ours does not', () => {

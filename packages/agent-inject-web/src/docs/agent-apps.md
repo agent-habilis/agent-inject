@@ -109,5 +109,5 @@ Press **Done** at the end.
 
 <!-- /steps -->
 
-> [!NOTE]
+> [!WARNING]
 > The code is as private as the files. Anyone who has it can receive them.
