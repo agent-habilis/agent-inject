@@ -1,10 +1,14 @@
-import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, expect, jest, spyOn, test } from 'bun:test'
 import { flushSync, render } from 'visage-dom'
 import type { Root } from 'visage-dom'
 
 import * as client from '../../utils/client/index.ts'
 import type { Connection } from '../../utils/client/index.ts'
-import { InjectPage, InjectSession } from './index.tsx'
+import { MIN_LOADING_MS } from '../../components/loading/index.tsx'
+import { InjectPage, type InjectSessionProps, InjectSession as Session, Screen } from './index.tsx'
+
+/** A session in the page that is around it. */
+const InjectSession = (props: InjectSessionProps) => Screen({ children: Session(props) })
 
 let host: HTMLElement
 let root: Root | null = null
@@ -402,16 +406,23 @@ test('Done stays disabled when connected with no file', async () => {
 
 declare const happyDOM: { setURL(url: string): void }
 
-/** The page opened at `address`, up to the point where the session shows. */
+/** The first paint of the page, on the clock of `performance.now()`. `null`: none yet. */
+function paintedAt(time: number | null) {
+  const entries = time === null ? [] : [{ startTime: time } as PerformanceEntry]
+  return spyOn(performance, 'getEntriesByName').mockReturnValue(entries)
+}
+
+/** The page opened at `address`, up to the point where the session shows: the spinner has had its time. */
 async function open(address: string): Promise<void> {
   happyDOM.setURL(`http://localhost${address}`)
+  using _ = paintedAt(performance.now() - MIN_LOADING_MS)
   root = render(InjectPage({}), host)
   await settle()
 }
 
 test('a link opens the session of its ticket, and asks for no agent', async () => {
   await open('/app/inject#ticket=3xYz')
-  expect(host.querySelector('[data-testid="inject-page"]')).not.toBeNull()
+  expect(doneButton()).toBeDefined()
   expect(host.querySelector('[data-testid="agent-prompt"]')).toBeNull()
   expect(location.pathname + location.hash).toBe('/app/inject#ticket=3xYz')
 })
@@ -427,14 +438,14 @@ test('the app has no footer, with a session or with a bad link', async () => {
 
 test('an old link opens too, and its ticket leaves the path', async () => {
   await open('/app/inject/3xYz?transport=relay')
-  expect(host.querySelector('[data-testid="inject-page"]')).not.toBeNull()
+  expect(doneButton()).toBeDefined()
   expect(host.querySelector('[data-testid="agent-prompt"]')).toBeNull()
   expect(location.pathname + location.search + location.hash).toBe('/app/inject?transport=relay#ticket=3xYz')
 })
 
 test('below the path of a shared site, an old link keeps that path', async () => {
   await open('/share/_site/Kq3zXv9a/f1/app/inject/3xYz')
-  expect(host.querySelector('[data-testid="inject-page"]')).not.toBeNull()
+  expect(doneButton()).toBeDefined()
   expect(location.pathname + location.hash).toBe('/share/_site/Kq3zXv9a/f1/app/inject#ticket=3xYz')
 })
 
@@ -467,7 +478,7 @@ test('a code that comes after the page moved to another session leaves its addre
   invite.codes[0]?.('3xYz')
   await settle()
   expect(location.pathname + location.hash).toBe('/app/inject#ticket=4abc')
-  expect(host.querySelector('[data-testid="inject-page"]')).not.toBeNull()
+  expect(doneButton()).toBeDefined()
   expect(host.querySelector('[data-testid="agent-prompt"]')).toBeNull()
 })
 
@@ -491,13 +502,135 @@ test('a new session puts its code into the address', async () => {
   expect(text('agent-prompt-text')).toContain('start_inject with the code 3xYz')
 })
 
+const spinner = () => host.querySelector('[data-testid="loading"]')
+const boxes = () => host.querySelectorAll('main > section').length
+
+/** The page opened at `address` on a fake clock, painted `paint` ms after its script ran. */
+async function start(address: string, paint: number | null = 0) {
+  happyDOM.setURL(`http://localhost${address}`)
+  jest.useFakeTimers()
+  const spy = paintedAt(paint === null ? null : performance.now() + paint)
+  root = render(InjectPage({}), host)
+  await settle()
+  return {
+    wait: async (ms: number) => {
+      jest.advanceTimersByTime(ms)
+      await settle()
+    },
+    [Symbol.dispose]: () => {
+      root?.unmount()
+      root = null
+      spy.mockRestore()
+      jest.useRealTimers()
+    },
+  }
+}
+
+test('a fast start: the spinner stays its minimum, then every box comes at once', async () => {
+  using invite = pendingInvite()
+  using page = await start('/app/inject')
+  invite.codes[0]?.('3xYz')
+  await page.wait(MIN_LOADING_MS - 1)
+  expect(spinner()?.getAttribute('role')).toBe('status')
+  expect(spinner()?.textContent).toBe('starting…')
+  expect(boxes()).toBe(0)
+  await page.wait(1)
+  expect(spinner()).toBeNull()
+  expect(text('agent-prompt-text')).toContain('3xYz')
+  expect(doneButton().disabled).toBe(true)
+})
+
+test('the minimum counts from the first paint, also when that comes after the script', async () => {
+  using page = await start('/app/inject#ticket=3xYz', 300)
+  await page.wait(MIN_LOADING_MS + 299)
+  expect(spinner()).not.toBeNull()
+  await page.wait(1)
+  expect(spinner()).toBeNull()
+  expect(doneButton()).toBeDefined()
+})
+
+test('a page that is not painted yet, in a tab behind another, still starts', async () => {
+  using page = await start('/app/inject#ticket=3xYz', null)
+  await page.wait(MIN_LOADING_MS)
+  expect(spinner()).toBeNull()
+})
+
+test('a slow start: the spinner stays as long as it takes, and no longer', async () => {
+  using invite = pendingInvite()
+  using page = await start('/app/inject')
+  await page.wait(3 * MIN_LOADING_MS)
+  expect(spinner()).not.toBeNull()
+  expect(boxes()).toBe(0)
+  invite.codes[0]?.('3xYz')
+  await page.wait(0)
+  expect(spinner()).toBeNull()
+  expect(text('agent-prompt-text')).toContain('3xYz')
+})
+
+test('a start that fails shows its error after the same minimum', async () => {
+  using _ = spyOn(client, 'createInvite').mockRejectedValue(new Error('no network'))
+  using page = await start('/app/inject')
+  await page.wait(MIN_LOADING_MS - 1)
+  expect(spinner()).not.toBeNull()
+  expect(host.querySelector('[data-testid="inject-failed"]')).toBeNull()
+  await page.wait(1)
+  expect(spinner()).toBeNull()
+  expect(text('inject-failed')).toContain('no network')
+})
+
+test('a start that never ends says so, and a code that comes after all opens its session', async () => {
+  using invite = pendingInvite()
+  using page = await start('/app/inject')
+  await page.wait(60_000)
+  expect(spinner()).toBeNull()
+  expect(text('inject-failed')).toContain('did not load in time')
+  invite.codes[0]?.('3xYz')
+  await page.wait(0)
+  expect(text('agent-prompt-text')).toContain('3xYz')
+})
+
+test('a page that is left during the wait ends with nothing to run', async () => {
+  using invite = pendingInvite()
+  using page = await start('/app/inject')
+  root?.unmount()
+  root = null
+  expect(jest.getTimerCount()).toBe(0)
+  invite.codes[0]?.('3xYz')
+  await page.wait(60_000)
+  expect(host.textContent).toBe('')
+  expect(location.hash).toBe('')
+})
+
+test('the session connects behind the spinner', async () => {
+  const dials: string[] = []
+  using _ = spyOn(client, 'connect').mockImplementation((ticket) => {
+    dials.push(ticket)
+    return Promise.resolve(fakeConnection())
+  })
+  using page = await start('/app/inject#ticket=3xYz')
+  expect(dials).toEqual(['3xYz'])
+  expect(boxes()).toBe(0)
+  await page.wait(MIN_LOADING_MS)
+  expect(status()).toBe('Connected')
+})
+
+test('the focus stays where it is when the boxes come', async () => {
+  using page = await start('/app/inject#ticket=3xYz')
+  const brand = host.querySelector<HTMLElement>('[data-testid="inject-brand"]')
+  brand?.focus()
+  expect(document.activeElement).toBe(brand)
+  await page.wait(MIN_LOADING_MS)
+  expect(spinner()).toBeNull()
+  expect(document.activeElement).toBe(brand)
+})
+
 test('another link in the same tab opens its session, though only the hash changes', async () => {
   await open('/app/inject#3xYz')
   expect(host.querySelector('[data-testid="agent-prompt"]')).not.toBeNull()
   happyDOM.setURL('http://localhost/app/inject#ticket=4abc')
   window.dispatchEvent(new Event('hashchange'))
   await settle()
-  expect(host.querySelector('[data-testid="inject-page"]')).not.toBeNull()
+  expect(doneButton()).toBeDefined()
   expect(host.querySelector('[data-testid="agent-prompt"]')).toBeNull()
 })
 

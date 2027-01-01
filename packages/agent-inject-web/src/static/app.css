@@ -6,6 +6,10 @@
    home bar of a phone. */
 .site { padding-bottom: calc(var(--margin) + env(safe-area-inset-bottom)); }
 
+/* The start: a spinner and a word in the middle of what is under the bar. */
+main:has(> .app-loading) { align-content: center; }
+.app-loading { grid-column: 1 / -1; justify-content: center; }
+
 /* The box of the connection: its title and its badge, and in a session that
    starts here the prompt for the agent. The badge is a little higher than the
    title, and takes no room for it: the title is where the other boxes have it. */

@@ -63,8 +63,7 @@ const AgentPrompt = component<{ code: string }>(function* AgentPrompt(props) {
 })
 
 export const ConnectionCard = component<{
-  /** `null` before the address is read: a guess would blink. */
-  phase: Phase | null
+  phase: Phase
   /** The code of a session that starts here: shows its prompt. */
   code?: string
   /** After a failure that leaves files on the page. */
@@ -72,7 +71,7 @@ export const ConnectionCard = component<{
 }>(function* ConnectionCard(props) {
   yield () => {
     const { phase, code, onReconnect } = props
-    const badge = phase && BADGES[phase.kind]
+    const badge = BADGES[phase.kind]
     return (
       <section class="card connection-card span-12" data-testid="connection" attrs={{ 'aria-labelledby': 'h-connection' }}>
         <div class="row row--between">
@@ -80,16 +79,14 @@ export const ConnectionCard = component<{
             Connection
           </h2>
           {/* The same element in every state: a screen reader hears each change. */}
-          <span class="link-state" role="status" data-testid="inject-status" title={(phase && detail(phase)) ?? ''}>
-            {badge && (
-              <StatusBadge hue={badge.hue} live={badge.live}>
-                {badge.label}
-              </StatusBadge>
-            )}
+          <span class="link-state" role="status" data-testid="inject-status" title={detail(phase) ?? ''}>
+            <StatusBadge hue={badge.hue} live={badge.live}>
+              {badge.label}
+            </StatusBadge>
           </span>
         </div>
         {code !== undefined && <AgentPrompt code={code} />}
-        {onReconnect && phase?.kind === 'failed' && <div class="quiet">{phase.reason}</div>}
+        {onReconnect && phase.kind === 'failed' && <div class="quiet">{phase.reason}</div>}
         {onReconnect && (
           <button type="button" class="btn btn--primary" data-testid="reconnect" onclick={() => onReconnect()}>
             Reconnect

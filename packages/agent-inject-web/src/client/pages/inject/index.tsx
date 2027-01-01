@@ -17,6 +17,7 @@ import { component, signal, untrack, type Child } from 'visage-dom'
 import { AddButtons } from '../../components/add-buttons/index.tsx'
 import { CameraSheet } from '../../components/camera/index.tsx'
 import { ConnectionCard, type Phase } from '../../components/connection-card/index.tsx'
+import { Loading, MIN_LOADING_MS } from '../../components/loading/index.tsx'
 import { SiteBar } from '../../components/site-bar/index.tsx'
 import { ToastView } from '../../components/toast/index.tsx'
 import { UploadList } from '../../components/upload-list/index.tsx'
@@ -46,6 +47,12 @@ export interface Limits {
  * and comes after the 30 to 35 s in which the loss itself is found.
  */
 const LIMITS: Limits = { dialMs: 40_000, giveUpMs: 75_000 }
+
+/**
+ * To make a code, which needs the wasm. Past it the page says so, and still
+ * opens the session if the code comes after all.
+ */
+const START_LIMIT_MS = 60_000
 
 /** A dial this young is not started again because the page is seen or online again. */
 const FRESH_MS = 5_000
@@ -113,23 +120,16 @@ const Failure = component<{ testId: string; title: string; text?: string; reason
 })
 
 /**
- * The page in every state: the bar, the title, which only a screen reader needs,
- * the box of the connection, and what the state has under it.
+ * What every state of the page is in: the bar, and the title, which only a
+ * screen reader needs. It stays the same from the first paint on, so the focus
+ * is not lost when the spinner gives way to the boxes.
  */
-const Screen = component<{
-  phase: Phase | null
-  code?: string
-  onReconnect?: () => void
-  /** Files can be added. */
-  open?: boolean
-  children?: Child | Child[]
-}>(function* Screen(props) {
+export const Screen = component<{ children?: Child | Child[] }>(function* Screen(props) {
   yield () => (
     <>
       <SiteBar page="app" />
-      <main class="bento" id="main" data-testid={props.open ? 'inject-page' : undefined}>
+      <main class="bento" id="main">
         <h1 class="visually-hidden">Send files</h1>
-        <ConnectionCard phase={props.phase} code={props.code} onReconnect={props.onReconnect} />
         {props.children}
       </main>
     </>
@@ -145,9 +145,11 @@ export interface InjectSessionProps {
   connect: (ticket: string, signal: AbortSignal) => Promise<Connection>
   /** Shorter in tests. */
   limits?: Limits
+  /** The spinner is still there: the session starts, and shows nothing yet. */
+  unseen?: boolean
 }
 
-/** One session: the ticket's connection, the queue, and the page around them. */
+/** One session: the ticket's connection, the queue, and the boxes of the page. */
 export const InjectSession = component<InjectSessionProps>(function* InjectSession(props) {
   const ctx = this
   const ticket = props.ticket
@@ -344,9 +346,11 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
 
   yield () => {
     const current = phase.value
+    if (props.unseen) return null
     if (current.kind === 'finished') {
       return (
-        <Screen phase={current}>
+        <>
+          <ConnectionCard phase={current} />
           <Notice
             testId="inject-finished"
             icon="check"
@@ -354,12 +358,13 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
             title="Finished"
             text={`${current.count === 1 ? '1 file' : `${current.count} files`} sent. You can close this page.`}
           />
-        </Screen>
+        </>
       )
     }
     if (current.kind === 'failed' && items.value.length === 0) {
       return (
-        <Screen phase={current}>
+        <>
+          <ConnectionCard phase={current} />
           <Failure
             testId="inject-failed"
             title="Could not reach agent-inject"
@@ -373,19 +378,19 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
               ) : null
             }
           />
-        </Screen>
+        </>
       )
     }
     // Done means "I sent what I meant to", so it waits for a file to land.
     const canFinish =
       current.kind === 'connected' && isIdle(items.value) && items.value.some((item) => item.status === 'saved')
     return (
-      <Screen
-        phase={current}
-        open
-        code={invited ? ticket : undefined}
-        onReconnect={current.kind === 'failed' ? start : undefined}
-      >
+      <>
+        <ConnectionCard
+          phase={current}
+          code={invited ? ticket : undefined}
+          onReconnect={current.kind === 'failed' ? start : undefined}
+        />
         <AddButtons
           onFiles={add}
           onCamera={() => {
@@ -411,7 +416,7 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
             }}
           />
         )}
-      </Screen>
+      </>
     )
   }
 })
@@ -451,47 +456,81 @@ async function openRoute(isCurrent: () => boolean): Promise<Route> {
   }
 }
 
+/** When the page, with its spinner, was first painted. `undefined`: not yet, as in a tab behind another. */
+function firstPaint(): number | undefined {
+  return performance.getEntriesByName('first-contentful-paint')[0]?.startTime
+}
+
 /**
- * The page: a client component. The server writes the bar and the title,
- * the same for every session; in the browser, the address names the
- * session, and it takes over.
+ * Resolves when the spinner has had its time, see {@link MIN_LOADING_MS}. The
+ * script can run before the first paint, so it looks again at the end.
+ */
+async function spinnerSeen(signal: AbortSignal): Promise<void> {
+  const ran = performance.now()
+  while (!signal.aborted) {
+    const left = (firstPaint() ?? ran) + MIN_LOADING_MS - performance.now()
+    if (left <= 0) return
+    await sleep(left, signal)
+  }
+}
+
+/**
+ * The page: a client component. The server writes the bar and a spinner, the
+ * same for every session; in the browser, the address names the session. Its
+ * boxes come all at once, when the session is known and the spinner has had its
+ * time. The session does not wait for that: it connects behind the spinner.
  */
 export const InjectPage = component(function* InjectPage() {
   const route = signal<Route>({ kind: 'starting' })
-  const screen = () => {
+  const seen = signal(false)
+  const boxes = (loading: boolean) => {
     const now = route.value
     switch (now.kind) {
       case 'starting':
-        // The server writes this: the box, with no state yet.
-        return <Screen phase={null} />
+        return null
       case 'bad':
-        return (
-          <Screen phase={{ kind: 'failed', reason: now.error }}>
+        return loading ? null : (
+          <>
+            <ConnectionCard phase={{ kind: 'failed', reason: now.error }} />
             <Failure testId="inject-failed" title={now.title} reason={now.error} />
-          </Screen>
+          </>
         )
       case 'session':
-        return <InjectSession key={now.ticket} ticket={now.ticket} invited={now.invited} connect={connect} />
+        return <InjectSession key={now.ticket} ticket={now.ticket} invited={now.invited} connect={connect} unseen={loading} />
     }
   }
-  const render = () => (
-    <>
-      {screen()}
-      <ToastView />
-    </>
-  )
+  const render = () => {
+    const loading = !seen.value || route.value.kind === 'starting'
+    return (
+      <>
+        <Screen>
+          {loading && <Loading label="starting…" />}
+          {boxes(loading)}
+        </Screen>
+        <ToastView />
+      </>
+    )
+  }
   yield this.client(render)
   let opens = 0
   const open = async () => {
     const turn = ++opens
     // A newer address may open in the meantime.
     const isCurrent = () => !this.aborted.aborted && turn === opens
+    const late = setTimeout(() => {
+      if (isCurrent()) route.value = { kind: 'bad', title: 'Could not start', error: 'agent-inject did not load in time' }
+    }, START_LIMIT_MS)
+    this.aborted.addEventListener('abort', () => clearTimeout(late), { once: true })
     const opened = await openRoute(isCurrent)
+    clearTimeout(late)
     if (isCurrent()) route.value = opened
   }
   // Another link in the same tab changes only the hash, and loads no page.
   // replaceState does not fire this.
   window.addEventListener('hashchange', () => void open(), { signal: this.aborted })
   void open()
+  void spinnerSeen(this.aborted).then(() => {
+    seen.value = true
+  })
   yield render
 })
