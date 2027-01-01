@@ -442,19 +442,6 @@ textarea,
   background: var(--accent-press);
 }
 
-/* The copy buttons, inverted: white, the symbol or word in the colour of the card. */
-.field > .icon-btn,
-.field > .btn {
-  background: var(--label);
-  color: var(--surface-card);
-}
-@media (hover: hover) {
-  .field > .icon-btn:hover,
-  .field > .btn:hover {
-    background: color-mix(in srgb, var(--label) 85%, var(--surface-card));
-    color: var(--surface-card);
-  }
-}
 /* visage clips the text of a field (overflow: hidden, for the ellipsis) at
    line-height 1, which cuts the descenders of g, j, p, y. Room below the line. */
 .field .mono {
