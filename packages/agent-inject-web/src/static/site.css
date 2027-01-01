@@ -75,12 +75,14 @@ html {
 }
 
 /* All glass is that of the bars of Safari on iOS 27, as on agent-gossip.com: 40%
-   of the page comes through, over a dark gray, with a small blur. contrast() and
-   brightness() do the mix, so that saturate() comes after it, as there. */
+   of the page comes through a dark gray, with a small blur. The gray is in the
+   fill, not in the filter: a browser can paint the filter later than the page,
+   and the bar was black until then, at every link. */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   :root {
-    --glass-fill: transparent;
-    --glass-blur: blur(4px) contrast(0.716) brightness(0.552) saturate(1.22);
+    --glass-fill: rgb(33 33 33 / 0.605);
+    --glass-fill-thick: rgb(28.5 28.5 30.3 / 0.945);
+    --glass-blur: blur(4px) saturate(1.22);
   }
 }
 /* Solid again, as in visage, whose own rules for this come before the one above.
