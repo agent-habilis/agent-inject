@@ -1,7 +1,7 @@
 /**
  * A state as visage's badge: a dot and a word, in a hue, or grey with none.
  * The dot takes the badge's hue (`--hue`), so the hue is set once. `live`: the
- * dot pulses, for a state that waits for somebody.
+ * dot blinks, for a state that waits for somebody.
  */
 import { component, type Child } from 'visage-dom'
 

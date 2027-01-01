@@ -339,8 +339,8 @@ test('a session that starts here shows the prompt, and keeps it once the agent c
   )
   await settle()
   expect(status()).toBe('Waiting')
-  const pulses = () => host.querySelectorAll('[data-testid="inject-status"] .dot--live').length
-  expect(pulses()).toBe(1)
+  const blinking = () => host.querySelectorAll('[data-testid="inject-status"] .dot--live').length
+  expect(blinking()).toBe(1)
   expect(text('agent-prompt-text')).toContain('start_inject with the code 3xYz')
 
   // Files added before the agent is there go when it is.
@@ -350,7 +350,7 @@ test('a session that starts here shows the prompt, and keeps it once the agent c
   arrive(agent)
   await settle()
   expect(status()).toBe('Connected')
-  expect(pulses()).toBe(0)
+  expect(blinking()).toBe(0)
   expect(agent.uploads).toEqual(['a.txt'])
   expect(text('agent-prompt-text')).toContain('3xYz')
 })

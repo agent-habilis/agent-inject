@@ -12,15 +12,10 @@
 @media (max-width: 359px) {
   .link-state .badge { padding-inline: var(--space-2); font-size: var(--size-label); }
 }
-/* Waiting: a ring grows out of the dot and fades. Only transform and opacity, as
-   it can run for long, and out of the flow. It ends short of the badge's edge.
-   With Reduce Motion visage stops it, and it is not seen. */
-.badge > .dot--live { position: relative; }
-.badge > .dot--live::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: inherit; opacity: 0; animation: live 2s ease-out infinite; }
-@keyframes live {
-  from { transform: scale(1); opacity: 0.6; }
-  80%, to { transform: scale(2.5); opacity: 0; }
-}
+/* Waiting: the dot blinks, softly, and is never quite gone. Only opacity, as it
+   can run for long. With Reduce Motion visage stops it, and the dot stands still. */
+.badge > .dot--live { animation: blink 0.75s ease-in-out infinite alternate; }
+@keyframes blink { to { opacity: 0.2; } }
 @media (min-width: 640px) {
   .connection-card .btn { justify-self: start; }
 }
