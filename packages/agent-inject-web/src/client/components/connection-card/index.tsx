@@ -19,8 +19,8 @@ export type Phase =
   | { kind: 'finishing' }
   | { kind: 'finished'; count: number }
 
-const BADGES: Record<Phase['kind'], { label: string; hue?: string }> = {
-  waiting: { label: 'Waiting', hue: 'yellow' },
+const BADGES: Record<Phase['kind'], { label: string; hue?: string; live?: boolean }> = {
+  waiting: { label: 'Waiting', hue: 'yellow', live: true },
   connecting: { label: 'Connecting', hue: 'yellow' },
   connected: { label: 'Connected', hue: 'green' },
   reconnecting: { label: 'Reconnecting', hue: 'orange' },
@@ -79,7 +79,11 @@ export const ConnectionCard = component<{
           </h2>
           {/* The same element in every state: a screen reader hears each change. */}
           <span class="link-state" role="status" data-testid="inject-status" title={(phase && detail(phase)) ?? ''}>
-            {badge && <StatusBadge hue={badge.hue}>{badge.label}</StatusBadge>}
+            {badge && (
+              <StatusBadge hue={badge.hue} live={badge.live}>
+                {badge.label}
+              </StatusBadge>
+            )}
           </span>
         </div>
         {code !== undefined && <AgentPrompt code={code} />}
