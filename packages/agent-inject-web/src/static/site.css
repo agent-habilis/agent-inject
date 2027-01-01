@@ -360,8 +360,8 @@ textarea,
 .feature {
   --feature-pad: 20px;
   --feature-gap: 16px;
-  --feature-icon: 40px;
-  --feature-icon-bg: var(--gray3);
+  --feature-badge: 40px;
+  --feature-badge-bg: var(--gray3);
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -377,9 +377,9 @@ textarea,
   }
 }
 .feature .i-badge {
-  width: var(--feature-icon);
-  height: var(--feature-icon);
-  background: var(--feature-icon-bg);
+  width: var(--feature-badge);
+  height: var(--feature-badge);
+  background: var(--feature-badge-bg);
   color: var(--label);
   /* A symbol of 22px: visage draws it at 1.25em. */
   font-size: calc(22px / 1.25);
