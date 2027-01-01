@@ -26,29 +26,32 @@ const BOX = '158 154 710 720'
 const pair = (cx: number, cy: number, r: number, apart: number) =>
   [cx - apart / 2, cx + apart / 2].map((x) => ({ cx: x, cy, r }))
 
-const EYES = pair(400, 610, 52.1, 166.8)
+/** As in the app icon. All our icons have eyes of this size. */
+const EYES = pair(400, 610, 56, 192)
+/** In the site bar, where 32 px show 720 units: 5 px wide, 8 px apart. */
+const MARK_EYES = pair(400, 610, 56.25, 180)
 
 const cells = (tones: Tones) => [svg.path({ d: AGENT, fill: tones.agent }), svg.circle({ ...CONTEXT, fill: tones.context })]
 
 const eyes = (tones: Tones, at: typeof EYES) => at.map((eye) => svg.circle({ ...eye, fill: tones.eyes }))
 
-const image = (name: string, tones: Tones) =>
-  svg.svg({ class: name, viewBox: BOX, attrs: { 'aria-hidden': 'true', focusable: 'false' } }, ...cells(tones), ...eyes(tones, EYES))
+const image = (name: string, tones: Tones, at: typeof EYES) =>
+  svg.svg({ class: name, viewBox: BOX, attrs: { 'aria-hidden': 'true', focusable: 'false' } }, ...cells(tones), ...eyes(tones, at))
 
 /** The large mascot of the hero. */
-export const mascotLarge = () => image('mascot', LIGHT)
+export const mascotLarge = () => image('mascot', LIGHT, EYES)
 
 /** The mark of the site bar: the dark look, which holds on the dark bar. */
-export const mascotMark = () => image('brand-mark', DARK)
+export const mascotMark = () => image('brand-mark', DARK, MARK_EYES)
 
 /**
  * The favicon, on a tile. 2 units are 1 pixel at 16 px, and each eye is on
- * whole pixels there, 3 by 3.
+ * whole pixels there, 2 by 2.
  */
 export const favicon = () =>
   svg.svg(
     { viewBox: '0 0 32 32', role: 'img', attrs: { 'aria-label': 'agent-inject' } },
     svg.rect({ width: 32, height: 32, rx: 7, fill: 'rgb(136 32 150)' }),
     svg.g({ transform: 'translate(-3.95 -3.99) scale(0.0389)' }, ...cells(LIGHT)),
-    ...eyes(LIGHT, pair(12, 19, 3, 10)),
+    ...eyes(LIGHT, pair(11, 20, 2, 6)),
   )
