@@ -355,13 +355,17 @@ textarea,
   }
 }
 
-/* A filled button keeps its colour under the pointer, below the light layer that
-   visage puts on it. visage's own .btn:hover is more specific than .btn--primary
-   and turns it gray. This can go once visage has the fix. */
+/* A filled button keeps its colour under the pointer and while it is pressed,
+   below the layer that visage puts on it. visage's own .btn:hover and .btn:active
+   are more specific than .btn--primary and turn it gray. This can go once visage
+   has the fix. */
 @media (hover: hover) {
   .btn--primary:hover {
     background-color: var(--accent);
   }
+}
+.btn--primary:active {
+  background-color: var(--accent);
 }
 
 /* The copy buttons, inverted: white, the symbol or word in the colour of the card. */
