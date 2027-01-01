@@ -15,7 +15,8 @@ export type Phase =
   | { kind: 'connecting' }
   | { kind: 'connected'; dataPath: string }
   | { kind: 'reconnecting'; reason: string }
-  | { kind: 'failed'; reason: string }
+  /** `reason` in plain words; `detail`, the raw error, when there is one. */
+  | { kind: 'failed'; reason: string; detail?: string }
   | { kind: 'finishing' }
   | { kind: 'finished'; count: number }
 
@@ -32,7 +33,8 @@ const BADGES: Record<Phase['kind'], { label: string; hue?: string; live?: boolea
 /** The tooltip of the badge, for debugging: which path carries the bytes, or why none does. */
 function detail(phase: Phase): string | undefined {
   if (phase.kind === 'connected') return `over ${phase.dataPath}`
-  return 'reason' in phase ? phase.reason : undefined
+  if (phase.kind === 'failed') return phase.detail ?? phase.reason
+  return phase.kind === 'reconnecting' ? phase.reason : undefined
 }
 
 /** The words for the agent. `origin` serves the install steps, for one without the tools. */
@@ -87,6 +89,7 @@ export const ConnectionCard = component<{
           </span>
         </div>
         {code !== undefined && <AgentPrompt code={code} />}
+        {onReconnect && phase?.kind === 'failed' && <div class="quiet">{phase.reason}</div>}
         {onReconnect && (
           <button type="button" class="btn" data-testid="reconnect" onclick={() => onReconnect()}>
             Reconnect

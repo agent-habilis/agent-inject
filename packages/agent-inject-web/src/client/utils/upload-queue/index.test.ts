@@ -128,3 +128,28 @@ test('idle means nothing is queued or uploading; failures do not count', async (
   await tick()
   expect(q.idle).toBe(true)
 })
+
+test('a file that fails on an old connection, once there is a new one, goes again by itself', async () => {
+  let refuse: (error: Error) => void = () => {}
+  const queue = new UploadQueue({ concurrency: 2, onChange: () => {} })
+  queue.setUploader({ upload: () => new Promise((_, reject) => (refuse = reject)) })
+  queue.add([{ name: 'a', blob: new Blob(['a']) }])
+  const sent: string[] = []
+  queue.setUploader({ upload: (name) => (sent.push(name), Promise.resolve(name)) })
+  refuse(new Error('timed out'))
+  await Bun.sleep(0)
+  expect(sent).toEqual(['a'])
+  expect(queue.items[0]?.status).toBe('saved')
+})
+
+test('held back, a waiting file says that it was not sent, and goes on a retry', async () => {
+  const queue = new UploadQueue({ concurrency: 2, onChange: () => {} })
+  queue.add([{ name: 'a', blob: new Blob(['a']) }])
+  queue.holdBack()
+  expect([queue.items[0]?.status, queue.items[0]?.error]).toEqual(['failed', 'not sent'])
+  const sent: string[] = []
+  queue.retryFailed()
+  queue.setUploader({ upload: (name) => (sent.push(name), Promise.resolve(name)) })
+  await Bun.sleep(0)
+  expect(sent).toEqual(['a'])
+})

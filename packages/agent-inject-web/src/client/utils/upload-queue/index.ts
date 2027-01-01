@@ -99,6 +99,16 @@ export class UploadQueue {
     this.#pump()
   }
 
+  /** No connection will come by itself: say so on the files that wait for one. */
+  holdBack(): void {
+    for (const item of this.#items) {
+      if (item.status !== 'queued') continue
+      item.status = 'failed'
+      item.error = 'not sent'
+    }
+    this.#changed()
+  }
+
   /** Put every failed file back in line, as after a reconnect. */
   retryFailed(): void {
     for (const item of this.#items) {
@@ -134,8 +144,13 @@ export class UploadQueue {
       item.status = 'saved'
       item.sent = item.size
     } catch (error) {
-      item.status = 'failed'
-      item.error = error instanceof Error ? error.message : String(error)
+      if (this.#uploader && this.#uploader !== uploader) {
+        // The old connection ended after the new one began: not a failure of the file.
+        this.#requeue(item)
+      } else {
+        item.status = 'failed'
+        item.error = error instanceof Error ? error.message : String(error)
+      }
     } finally {
       this.#active -= 1
     }

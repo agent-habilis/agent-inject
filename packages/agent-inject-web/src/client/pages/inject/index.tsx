@@ -7,8 +7,9 @@
  *   prompt that gives it to an agent. The page waits for that agent.
  *
  * Files can be added before the connection is up; the queue holds them. When
- * the connection drops, the page redials with backoff and puts anything that
- * failed back in line.
+ * the connection drops, the page redials with backoff for a limited time and
+ * puts anything that failed back in line. Then it says that the agent is gone,
+ * and the user can reconnect.
  */
 import { loadWasm } from 'agent-inject-wasm'
 import { component, signal, untrack, type Child } from 'visage-dom'
@@ -30,8 +31,27 @@ import {
 import { APP_BASE, looksLikeTicket, sessionOf, ticketUrl } from '../../utils/ticket/index.ts'
 import { type Item, UploadQueue, isIdle } from '../../utils/upload-queue/index.ts'
 
-/** Dials in a row that may fail before the page gives up and asks. */
+/** Dials in a row that may fail, with no connection yet, before the page gives up and asks. */
 const MAX_FAILED_DIALS = 4
+
+export interface Limits {
+  /** One dial. */
+  dialMs: number
+  /** All dials, from the loss of the connection to giving up. */
+  giveUpMs: number
+}
+
+/**
+ * QUIC takes 30 s to find a path dead. So a dial gets 40 s: where WebRTC is
+ * blocked, its 30 s and then the relay. All of them get 75 s, which is 2 dials,
+ * and comes after the 30 to 35 s in which the loss itself is found.
+ */
+const LIMITS: Limits = { dialMs: 40_000, giveUpMs: 75_000 }
+
+/** A dial this young is not started again because the page is seen or online again. */
+const FRESH_MS = 5_000
+
+const MAYBE = 'Its session may have ended, or one of the two devices is offline.'
 
 const hidden = { 'aria-hidden': 'true' }
 
@@ -46,6 +66,15 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
       },
       { once: true },
     )
+  })
+}
+
+/** Rejects when `signal` ends. */
+function ended(signal: AbortSignal): Promise<never> {
+  return new Promise((_, reject) => {
+    const end = () => reject(new Error('no answer in time'))
+    if (signal.aborted) end()
+    else signal.addEventListener('abort', end, { once: true })
   })
 }
 
@@ -70,13 +99,14 @@ const Notice = component<{ testId: string; icon: string; hue?: string; title: st
 )
 
 /** What failed, and the raw error, which is exactly what gets pasted into a report. */
-const Failure = component<{ testId: string; title: string; reason: string; action?: Child }>(function* Failure(props) {
+const Failure = component<{ testId: string; title: string; text?: string; reason: string; action?: Child }>(function* Failure(props) {
   yield () => (
     <section class="error-card span-12" data-testid={props.testId}>
       <span class="i-badge" attrs={hidden}>
         <span class="i i-alert"></span>
       </span>
       <h2 class="h2">{props.title}</h2>
+      {props.text && <div>{props.text}</div>}
       <div class="mono quiet selectable reason">{props.reason}</div>
       {props.action ?? null}
     </section>
@@ -112,7 +142,10 @@ export interface InjectSessionProps {
   ticket: string
   /** Started on this page: show the prompt, and wait for the agent. */
   invited?: boolean
-  connect: (ticket: string) => Promise<Connection>
+  /** `signal` ends the dial. */
+  connect: (ticket: string, signal: AbortSignal) => Promise<Connection>
+  /** Shorter in tests. */
+  limits?: Limits
 }
 
 /** One session: the ticket's connection, the queue, and the page around them. */
@@ -121,6 +154,7 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
   const ticket = props.ticket
   const dial = props.connect
   const invited = props.invited ?? false
+  const limits = props.limits ?? LIMITS
   const first: Phase = { kind: invited ? 'waiting' : 'connecting' }
   const phase = signal<Phase>(
     looksLikeTicket(ticket) ? first : { kind: 'failed', reason: 'This is not an agent-inject link.' },
@@ -134,45 +168,114 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
     },
   })
   let connection: Connection | null = null
+  /** An agent was there: from now on its silence means that it is gone. */
+  let met = !invited
+  /** The one run of dials that counts. Ended, it changes nothing any more. */
+  let turn: AbortController | null = null
+  /** When the dials end, and the wait or the dial of now, to cut it short. */
+  let deadline = Infinity
+  let step: { since: number; cut: AbortController } | null = null
+
+  /** One dial, with its limit. One that answers after its end is closed. */
+  async function dialOnce(cut: AbortController, ms: number): Promise<Connection> {
+    const timer = ms === Infinity ? undefined : setTimeout(() => cut.abort(), ms)
+    const dialled = dial(ticket, cut.signal)
+    dialled.then(
+      (late) => {
+        if (cut.signal.aborted) void late.close()
+      },
+      () => {},
+    )
+    try {
+      return await Promise.race([dialled, ended(cut.signal)])
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  /** A part of a turn that can be cut short: by the turn's end, or by {@link again}. */
+  async function inStep<T>(signal: AbortSignal, part: (cut: AbortController) => Promise<T>): Promise<T> {
+    const cut = new AbortController()
+    const end = () => cut.abort()
+    signal.addEventListener('abort', end, { once: true })
+    step = { since: Date.now(), cut }
+    try {
+      return await part(cut)
+    } finally {
+      signal.removeEventListener('abort', end)
+      if (step?.cut === cut) step = null
+    }
+  }
 
   async function run(): Promise<void> {
+    turn?.abort()
+    turn = new AbortController()
+    const { signal } = turn
     let failures = 0
-    while (!ctx.aborted.aborted) {
+    let held = false
+    deadline = met ? Date.now() + limits.giveUpMs : Infinity
+    while (!signal.aborted) {
       let opened: Connection
+      const until = deadline
       try {
-        opened = await dial(ticket)
+        const ms = met ? Math.min(limits.dialMs, deadline - Date.now()) : Infinity
+        opened = await inStep(signal, (cut) => dialOnce(cut, ms))
       } catch (error) {
-        if (ctx.aborted.aborted) return
+        if (signal.aborted) return
+        // Seen or online again: a new time, and a dial at once.
+        if (deadline !== until) {
+          failures = 0
+          continue
+        }
         failures += 1
-        if (failures >= MAX_FAILED_DIALS) {
-          phase.value = { kind: 'failed', reason: message(error) }
+        const delay = reconnectDelayMs(failures - 1)
+        if (Date.now() + delay >= deadline || (!held && failures >= MAX_FAILED_DIALS)) {
+          // A phone in a pocket: nobody sees the page, and its network sleeps.
+          if (document.hidden) await inStep(signal, (cut) => sleep(2 ** 31 - 1, cut.signal))
+          if (signal.aborted) return
+          if (deadline !== until) {
+            failures = 0
+            continue
+          }
+          fail(`Your agent does not answer. ${MAYBE}`, message(error))
           return
         }
         phase.value = { kind: 'reconnecting', reason: message(error) }
-        await sleep(reconnectDelayMs(failures - 1), ctx.aborted)
+        await inStep(signal, (cut) => sleep(delay, cut.signal))
         continue
       }
-      if (ctx.aborted.aborted) {
-        void opened.close()
-        return
-      }
       failures = 0
+      held = true
+      met = true
       connection = opened
       phase.value = { kind: 'connected', dataPath: opened.dataPath }
       queue.retryFailed()
       queue.setUploader(opened)
       const reason = await opened.closed()
+      if (signal.aborted) return
       queue.setUploader(null)
+      // After Done the receiver closes the connection on purpose. `finish` says how it went.
+      if (isOver()) return
       connection = null
-      // After Done the receiver closes the connection on purpose.
-      if (ctx.aborted.aborted || isOver()) return
+      void opened.close()
       phase.value = { kind: 'reconnecting', reason }
+      deadline = Date.now() + limits.giveUpMs
     }
   }
 
   function isOver(): boolean {
     const kind = untrack(() => phase.value).kind
     return kind === 'finishing' || kind === 'finished'
+  }
+
+  /** The end of a turn: nothing of it is left open, and the user decides. */
+  function fail(reason: string, detail: string): void {
+    turn?.abort()
+    queue.setUploader(null)
+    void connection?.close()
+    connection = null
+    queue.holdBack()
+    phase.value = { kind: 'failed', reason, detail }
   }
 
   async function finish(): Promise<void> {
@@ -182,22 +285,44 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
     try {
       phase.value = { kind: 'finished', count: await current.finish() }
     } catch (error) {
-      phase.value = { kind: 'failed', reason: message(error) }
+      if (!ctx.aborted.aborted) fail(`Your agent did not confirm Done. The files marked as saved did arrive. ${MAYBE}`, message(error))
     }
   }
 
   function start(): void {
-    phase.value = first
+    phase.value = met ? { kind: 'connecting' } : first
     void run()
   }
 
+  /**
+   * The page is seen again, or the network is back: what was dialled before may
+   * be dead, so the time starts again, with a new dial.
+   */
+  function again(): void {
+    if (document.hidden || deadline === Infinity || !step) return
+    deadline = Date.now() + limits.giveUpMs
+    if (Date.now() - step.since >= Math.min(FRESH_MS, limits.dialMs / 2)) step.cut.abort()
+  }
+
   if (looksLikeTicket(ticket)) void run()
+  document.addEventListener('visibilitychange', again, { signal: ctx.aborted })
+  window.addEventListener('online', again, { signal: ctx.aborted })
   ctx.aborted.addEventListener('abort', () => {
+    turn?.abort()
     void connection?.close()
   })
 
+  const failed = () => untrack(() => phase.value).kind === 'failed'
+
   function add(files: readonly File[]): void {
     queue.add(files.map((file) => ({ name: file.name, blob: file })))
+    if (failed()) queue.holdBack()
+  }
+
+  /** With no connection, a retry of a file is a retry of that first. */
+  function retry(id: number): void {
+    queue.retry(id)
+    if (failed()) start()
   }
 
   yield () => {
@@ -221,7 +346,8 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
           <Failure
             testId="inject-failed"
             title="Could not reach agent-inject"
-            reason={current.reason}
+            text={current.detail === undefined ? undefined : current.reason}
+            reason={current.detail ?? current.reason}
             action={
               looksLikeTicket(ticket) ? (
                 <button type="button" class="btn" onclick={() => start()}>
@@ -249,7 +375,7 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
             cameraOpen.value = true
           }}
         />
-        <UploadList items={items.value} onRetry={(id) => queue.retry(id)} />
+        <UploadList items={items.value} onRetry={retry} />
         <button
           type="button"
           class={`span-12 btn btn--lg btn--block${canFinish ? ' btn--primary' : ''}`}

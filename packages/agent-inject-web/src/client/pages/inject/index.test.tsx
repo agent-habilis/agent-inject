@@ -443,3 +443,142 @@ test('another link in the same tab opens its session, though only the hash chang
   expect(host.querySelector('[data-testid="inject-page"]')).not.toBeNull()
   expect(host.querySelector('[data-testid="agent-prompt"]')).toBeNull()
 })
+
+/** An agent that can go and come back: each dial is the test's to answer. */
+function agent() {
+  const dials: { signal?: AbortSignal; answer: (connection: Connection) => void; refuse: (error: Error) => void }[] = []
+  const connect = (_ticket: string, signal?: AbortSignal) =>
+    new Promise<Connection>((answer, refuse) => {
+      dials.push({ signal, answer, refuse })
+    })
+  return { dials, connect }
+}
+
+/** A connection that counts how often it is closed. */
+function counted(over: Partial<Connection> = {}) {
+  const base = fakeConnection()
+  const made = Object.assign(base, { closes: 0 }, over)
+  made.close = () => {
+    made.closes += 1
+    return Promise.resolve()
+  }
+  return made
+}
+
+const LIMITS = { dialMs: 40, giveUpMs: 100 }
+const rows = () => [...host.querySelectorAll<HTMLElement>('[data-testid="upload-row"]')].map((row) => row.dataset['status'])
+const reconnect = () => host.querySelector<HTMLButtonElement>('[data-testid="reconnect"]')
+
+for (const invited of [false, true]) {
+  test(`an agent that is gone: the page gives up, and a late dial changes nothing (${invited ? 'code' : 'link'})`, async () => {
+    const { dials, connect } = agent()
+    root = render(InjectSession({ ticket: '3xYz', invited, connect, limits: LIMITS }), host)
+    const first = counted()
+    dials[0]?.answer(first)
+    await settle()
+    pick(['a.txt'])
+    await settle()
+    first.drop('timed out')
+    await settle()
+    pick(['b.txt'])
+    expect(box().badge).toBe('Reconnecting')
+
+    await Bun.sleep(250)
+    expect(box().badge).toBe('Not connected')
+    expect(text('connection')).toContain('does not answer')
+    expect(rows()).toEqual(['saved', 'failed'])
+    expect(reconnect()).not.toBeNull()
+    const given = dials.length
+    expect(dials.slice(1).every((dial) => dial.signal?.aborted)).toBe(true)
+
+    const late = counted()
+    const answerLate = async (badge: string) => {
+      dials[1]?.answer(late)
+      await settle()
+      expect(late.closes).toBe(1)
+      expect(late.uploads).toEqual([])
+      expect(box().badge).toBe(badge)
+    }
+    // Late after the page gave up, and late after Reconnect.
+    if (!invited) await answerLate('Not connected')
+    expect(dials.length).toBe(given)
+
+    // The agent is alive again: the waiting file goes once, the saved one not again.
+    reconnect()?.click()
+    await settle()
+    expect(dials.length).toBe(given + 1)
+    if (invited) await answerLate('Connecting')
+    const second = counted()
+    dials.at(-1)?.answer(second)
+    await settle()
+    expect(box().badge).toBe('Connected')
+    expect(second.uploads).toEqual(['b.txt'])
+    expect(rows()).toEqual(['saved', 'saved'])
+  })
+}
+
+test('a session that starts here waits for its first agent with no end', async () => {
+  const { dials, connect } = agent()
+  root = render(InjectSession({ ticket: '3xYz', invited: true, connect, limits: LIMITS }), host)
+  await Bun.sleep(250)
+  expect(box().badge).toBe('Waiting')
+  expect(dials.length).toBe(1)
+  expect(dials[0]?.signal?.aborted).toBe(false)
+})
+
+test('Done to an agent that is gone fails, and stays so when the connection ends after it', async () => {
+  const { dials, connect } = agent()
+  root = render(InjectSession({ ticket: '3xYz', connect, limits: LIMITS }), host)
+  let refuse: (error: Error) => void = () => {}
+  const gone = counted({ finish: () => new Promise((_, reject) => (refuse = reject)) })
+  dials[0]?.answer(gone)
+  await settle()
+  pick(['a.txt'])
+  await settle()
+  doneButton().click()
+  await settle()
+  expect(box().badge).toBe('Finishing')
+  refuse(new Error('timed out'))
+  gone.drop('timed out')
+  await Bun.sleep(30)
+  expect(box().badge).toBe('Not connected')
+  expect(text('connection')).toContain('did not confirm Done')
+  expect(dials.length).toBe(1)
+  expect(gone.closes).toBe(1)
+
+  reconnect()?.click()
+  await settle()
+  dials[1]?.answer(counted())
+  await settle()
+  expect(box().badge).toBe('Connected')
+  doneButton().click()
+  await settle()
+  expect(box().badge).toBe('Finished')
+})
+
+test('a page that nobody sees does not give up: it tries again once it is seen', async () => {
+  const { dials, connect } = agent()
+  root = render(InjectSession({ ticket: '3xYz', connect, limits: LIMITS }), host)
+  const first = counted()
+  dials[0]?.answer(first)
+  await settle()
+  const seen = (hidden: boolean) => {
+    Object.defineProperty(document, 'hidden', { value: hidden, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+  try {
+    seen(true)
+    first.drop('timed out')
+    await Bun.sleep(250)
+    expect(box().badge).toBe('Reconnecting')
+    const before = dials.length
+    seen(false)
+    await settle()
+    expect(dials.length).toBe(before + 1)
+    dials.at(-1)?.answer(counted())
+    await settle()
+    expect(box().badge).toBe('Connected')
+  } finally {
+    Reflect.deleteProperty(document, 'hidden')
+  }
+})
