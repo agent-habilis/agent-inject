@@ -22,15 +22,15 @@ const CONTEXT = { cx: 700, cy: 322, r: 168 }
 /** Around the 2 cells, edge to edge. */
 const BOX = '158 154 710 720'
 
-/** 2 upright eyes around a middle, `gap` from one to the other. */
-const pair = (cx: number, cy: number, width: number, height: number, gap: number) =>
-  [cx - gap / 2, cx + gap / 2].map((x) => ({ x: x - width / 2, y: cy - height / 2, width, height, rx: width / 2 }))
+/** 2 round eyes around a middle, `apart` from centre to centre. */
+const pair = (cx: number, cy: number, r: number, apart: number) =>
+  [cx - apart / 2, cx + apart / 2].map((x) => ({ cx: x, cy, r }))
 
-const EYES = pair(400, 610, 72, 133.92, 166)
+const EYES = pair(400, 610, 52.1, 166.8)
 
 const cells = (tones: Tones) => [svg.path({ d: AGENT, fill: tones.agent }), svg.circle({ ...CONTEXT, fill: tones.context })]
 
-const eyes = (tones: Tones, at: typeof EYES) => at.map((eye) => svg.rect({ ...eye, fill: tones.eyes }))
+const eyes = (tones: Tones, at: typeof EYES) => at.map((eye) => svg.circle({ ...eye, fill: tones.eyes }))
 
 const image = (name: string, tones: Tones) =>
   svg.svg({ class: name, viewBox: BOX, attrs: { 'aria-hidden': 'true', focusable: 'false' } }, ...cells(tones), ...eyes(tones, EYES))
@@ -43,12 +43,12 @@ export const mascotMark = () => image('brand-mark', DARK)
 
 /**
  * The favicon, on a tile. 2 units are 1 pixel at 16 px, and each eye is on
- * whole pixels there, 2 by 3.
+ * whole pixels there, 3 by 3.
  */
 export const favicon = () =>
   svg.svg(
     { viewBox: '0 0 32 32', role: 'img', attrs: { 'aria-label': 'agent-inject' } },
     svg.rect({ width: 32, height: 32, rx: 7, fill: 'rgb(136 32 150)' }),
     svg.g({ transform: 'translate(-3.95 -3.99) scale(0.0389)' }, ...cells(LIGHT)),
-    ...eyes(LIGHT, pair(12, 19, 4, 6, 8)),
+    ...eyes(LIGHT, pair(12, 19, 3, 10)),
   )
