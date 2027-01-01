@@ -276,6 +276,12 @@
   /* Thicker than the glass of the bar: the article under it is text too. */
   background: var(--glass-fill-thick);
 }
+.site-menu-panel .pill {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+}
 .site-menu-panel .pill[aria-current] {
   color: var(--accent-soft);
 }
@@ -283,11 +289,11 @@
   outline-offset: -3px;
 }
 /* The pages of the docs, indented under Docs. */
-.site-menu-sub {
+.site-menu-group {
   display: grid;
   gap: 2px;
 }
-.site-menu-sub .pill {
+.site-menu-group .pill {
   padding-left: calc(var(--space-3) + 1.1rem);
 }
 @media (max-width: 720px) {

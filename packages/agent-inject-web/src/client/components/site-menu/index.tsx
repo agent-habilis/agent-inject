@@ -24,7 +24,7 @@ export const SiteMenu = component<{ pages: DocLink[]; open: string }>(function* 
       <div class="site-menu-panel glass">
         {link('/', 'Home')}
         {link('/docs', 'Docs')}
-        <div class="site-menu-sub" role="group" attrs={{ 'aria-label': 'Docs' }}>
+        <div class="site-menu-group" role="group" attrs={{ 'aria-label': 'Docs' }}>
           {props.pages.map(({ href, title }) => link(href, title, href === props.open))}
         </div>
         {link(`${APP_BASE}/inject`, 'App')}
