@@ -14,8 +14,8 @@
   max-width: 72ch;
   justify-self: center;
   outline: none;
-  font-size: var(--size-body);
-  line-height: 1.6;
+  font-size: var(--type-body);
+  line-height: var(--type-body-loose);
   overflow-wrap: break-word;
   /* Text to read and to quote: site.css turns the selection off. */
   -webkit-user-select: text;
@@ -52,7 +52,6 @@
   min-height: var(--nav-row);
   padding-block: var(--space-2);
   border-radius: calc(var(--nav-row) / 2);
-  line-height: 1.25;
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -67,6 +66,8 @@
 .toc {
   display: grid;
   gap: var(--space-3);
+  font-size: var(--type-footnote);
+  line-height: var(--type-footnote-line);
 }
 .toc a {
   display: block;
@@ -90,21 +91,24 @@
 }
 .article :is(h1, h2, h3) {
   font-family: var(--font-display);
-  line-height: 1.2;
+  font-weight: var(--weight-large);
   color: var(--text-strong);
   text-wrap: balance;
 }
 .article h1 {
   margin-bottom: var(--space-5);
-  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-size: var(--type-large-title);
+  line-height: var(--type-large-title-line);
 }
 .article h2 {
   margin: var(--space-7) 0 var(--space-4);
-  font-size: var(--size-h2);
+  font-size: var(--type-title-1);
+  line-height: var(--type-title-1-line);
 }
 .article h3 {
   margin: var(--space-6) 0 var(--space-3);
-  font-size: var(--size-h3);
+  font-size: var(--type-title-2);
+  line-height: var(--type-title-2-line);
 }
 .article :is(p, ul, table, .code-block, .callout, .connected-steps) {
   margin-bottom: var(--space-4);
@@ -151,9 +155,11 @@
 }
 .code-block pre {
   margin: 0;
-  padding: var(--space-4) var(--space-3) var(--space-4) var(--space-5);
+  /* The first line is beside the middle of the copy button. */
+  padding: calc(var(--space-2) + (var(--control) - 1lh) / 2) var(--space-3) calc(var(--space-2) + (var(--control) - 1lh) / 2) var(--space-5);
   border-radius: inherit;
-  line-height: 1.55;
+  font-size: var(--type-subhead);
+  line-height: var(--type-subhead-line);
   /* It wraps: the end of a command is the part that matters. */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -172,7 +178,7 @@
   border-collapse: collapse;
   border-radius: var(--radius-md);
   background: var(--bg2);
-  line-height: 1.45;
+  line-height: var(--type-body-line);
 }
 .article :is(th, td) {
   padding: var(--space-3) var(--space-4);
@@ -180,6 +186,8 @@
   vertical-align: top;
 }
 .article th {
+  font-size: var(--type-footnote);
+  line-height: var(--type-footnote-line);
   color: var(--text-quiet);
 }
 .article tbody td {
@@ -224,7 +232,9 @@
   margin-bottom: 8px;
   color: var(--notice);
   font-family: var(--font-display);
-  font-weight: 600;
+  font-size: var(--type-headline);
+  line-height: var(--type-headline-line);
+  font-weight: var(--weight-headline);
 }
 @media (max-width: 430px) {
   .callout {
@@ -258,6 +268,9 @@
 }
 .article .connected-steps h3 {
   margin-top: 0;
+  font-size: var(--type-headline);
+  line-height: var(--type-headline-line);
+  font-weight: var(--weight-headline);
 }
 .article .connected-steps > li > :last-child,
 .article .connected-steps > li > .prose-part:last-child > :last-child {

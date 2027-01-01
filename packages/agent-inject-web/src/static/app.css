@@ -15,10 +15,13 @@ main:has(> .app-loading) { align-content: center; }
    title, and takes no room for it: the title is where the other boxes have it. */
 .connection-card, .agent-prompt { display: grid; gap: var(--space-4); }
 .link-state { display: inline-flex; flex: none; height: 0; align-items: center; }
-.link-state .badge { align-self: center; height: var(--control-sm); padding-inline: var(--space-3); font-size: var(--size-body); }
-/* On the narrowest phones the longest state does not fit beside the title: every
-   state is under it there, so nothing moves when it changes. */
-@media (max-width: 359px) {
+.link-state .badge { align-self: center; height: var(--control-sm); padding-inline: var(--space-3); font-size: var(--type-body); line-height: var(--type-body-line); }
+/* The red of the system is 4:1 on its own tint: this one is over 4.5:1. */
+.badge[data-hue='red'] { color: rgb(255 105 107); }
+/* Where the longest state does not fit beside the title, on the narrowest phones
+   or with large text, every state is under it, so nothing moves when it changes.
+   In rem, which counts both. */
+@container (max-width: 16rem) {
   .connection-card > .row { flex-direction: column; align-items: flex-start; }
   .link-state { height: auto; }
 }
@@ -29,15 +32,19 @@ main:has(> .app-loading) { align-content: center; }
 @media (min-width: 640px) {
   .connection-card .btn { justify-self: start; }
 }
+/* A description in a box, and the prompt, a block of code. */
+.quiet, .empty > p, .agent-prompt-text { font-size: var(--type-second); line-height: var(--type-second-line); }
 .agent-prompt-text { padding: var(--space-4); border-radius: var(--radius-sm); background: var(--fill4); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* A way to add: its words, and its button under them. */
 .add-card { display: grid; align-content: space-between; justify-items: start; gap: var(--space-4); }
 /* On a phone, 1 short row per way, the button beside the words and as wide as
-   the other's, so the list and Done stay near. */
+   the other's, so the list and Done stay near. With large text the button goes
+   under the words. */
 @media (max-width: 639px) {
-  .add-card { grid-template-columns: minmax(0, 1fr) 9.5rem; align-items: center; gap: var(--space-3); padding-block: var(--space-3); }
-  .add-card > .btn { width: 100%; }
+  .add-card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-block: var(--space-3); }
+  .add-card > .stack { flex: 1000 1 4.2rem; }
+  .add-card > .btn { flex: 1 0 9.5rem; }
 }
 
 /* The list and its empty state share 1 cell, as agent-tunnel's lists: once a
@@ -64,6 +71,8 @@ main:has(> .app-loading) { align-content: center; }
 .upload-row { align-items: center; height: var(--row); border-radius: var(--radius-sm); }
 /* Every other row on a fill splits them, as agent-tunnel's connections. */
 .upload-row:nth-child(odd) { background: var(--fill3); }
+.upload-row .file-name { font-size: var(--type-body); line-height: var(--type-body-line); }
+.upload-row .label { font-size: var(--type-second); line-height: var(--type-second-line); }
 .upload-row > .grow { position: relative; padding-block: var(--space-1); }
 /* Saved: tinted as the Connected badge, not a solid green. */
 .upload-row .i-badge[data-hue] { background: color-mix(in srgb, var(--hue) 18%, transparent); color: var(--hue); }
@@ -96,18 +105,13 @@ main:has(> .app-loading) { align-content: center; }
 
 /* The camera: the preview, then the count, the shutter and Done on 1 row. */
 .camera { width: 100%; aspect-ratio: 3 / 4; max-height: 65svh; object-fit: cover; background: var(--bg); }
-.camera-controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.camera-controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-2); }
 .camera-controls > :first-child { justify-self: start; }
 .camera-controls > :last-child { justify-self: end; }
-/* With no live camera the middle is a button with words: on a phone it has a row of its own. */
-@media (max-width: 430px) {
+/* With no live camera the middle is a button with words: where the 3 do not fit, it has a row of its own. */
+@container (max-width: 20rem) {
   .camera-controls:has(> .btn--lg) { grid-template-columns: 1fr auto; gap: var(--space-3); }
   .camera-controls > .btn--lg { grid-column: 1 / -1; order: -1; }
-}
-/* On the narrowest ones the shutter too. */
-@media (max-width: 359px) {
-  .camera-controls { grid-template-columns: 1fr auto; gap: var(--space-3); }
-  .camera-controls > .shutter { grid-column: 1 / -1; order: -1; justify-self: center; }
 }
 /* The shutter, as the camera app's: a white disc in a ring. */
 .shutter {

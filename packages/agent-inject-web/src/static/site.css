@@ -120,21 +120,108 @@ textarea,
   }
 }
 
-/* 1 size for all text, the body size of the system, and nothing smaller: what has
-   less weight has the colour of second text. The names stay, for the rules of
-   visage that use them. The selector is as strong as the one of its scale. */
+/* ---- type: the text styles of Apple's Human Interface Guidelines ----
+   The same names and values as in visage's system.css at 0273023, which is newer
+   than the vendored one: all of this goes when that file is updated. A style is
+   always taken whole, a size with its line, as line / size. In rem of a 17px
+   root, so all of it follows the text size of the reader. */
 :root[data-scale='ios'] {
-  --size-caption2: 1rem;
-  --size-caption: 1rem;
-  --size-label: 1rem;
-  --size-body: 1rem;
-  --size-lead: 1rem;
-  --lh-body: 1.4;
-  --badge-h: 28px;
+  --type-large-title: calc(34rem / 17);
+  --type-large-title-line: calc(41 / 34);
+  --type-title-1: calc(28rem / 17);
+  --type-title-1-line: calc(34 / 28);
+  --type-title-2: calc(22rem / 17);
+  --type-title-2-line: calc(28 / 22);
+  --type-title-3: calc(20rem / 17);
+  --type-title-3-line: calc(25 / 20);
+  --type-headline: calc(17rem / 17);
+  --type-headline-line: calc(22 / 17);
+  --type-body: calc(17rem / 17);
+  --type-body-line: calc(22 / 17);
+  --type-callout: calc(16rem / 17);
+  --type-callout-line: calc(21 / 16);
+  --type-subhead: calc(15rem / 17);
+  --type-subhead-line: calc(20 / 15);
+  --type-footnote: calc(13rem / 17);
+  --type-footnote-line: calc(18 / 13);
+  --type-caption-1: calc(12rem / 17);
+  --type-caption-1-line: calc(16 / 12);
+  --type-caption-2: calc(11rem / 17);
+  --type-caption-2-line: calc(13 / 11);
+  --type-body-loose: calc(24 / 17);
+  --type-second: var(--type-subhead);
+  --type-second-line: var(--type-subhead-line);
+  --size-label: var(--type-footnote);
+  --line-label: var(--type-footnote-line);
+  --weight-headline: 600;
+  /* The older names, and what each one is now. */
+  --size-h1: var(--type-large-title);
+  --line-h1: var(--type-large-title-line);
+  --size-h2: var(--type-title-1);
+  --line-h2: var(--type-title-1-line);
+  --size-h3: var(--type-title-2);
+  --line-h3: var(--type-title-2-line);
+  --size-title3: var(--type-title-3);
+  --line-title3: var(--type-title-3-line);
+  --size-lead: var(--type-body);
+  --line-lead: var(--type-body-line);
+  --size-body: var(--type-second);
+  --line-body: var(--type-second-line);
+  --size-caption: var(--type-caption-1);
+  --line-caption: var(--type-caption-1-line);
+  --size-caption2: var(--type-caption-2);
+  --line-caption2: var(--type-caption-2-line);
+  --lh-body: var(--type-body-line);
+  --tracking-title: 0;
 }
-/* visage draws code a little smaller than the text around it. */
+.site {
+  --line-body: var(--line-lead);
+}
+/* Dynamic Type: on a touch screen the root is the body size that the reader has
+   set, 17px at first. data-scale='ios' alone keeps it at 17px. */
+@media (pointer: coarse) {
+  @supports (font: -apple-system-body) {
+    :root[data-scale='ios'] {
+      font: -apple-system-body;
+    }
+  }
+}
+/* What sets no style of its own, as a toast, is Body. */
+body {
+  font-size: var(--type-body);
+}
+.h2 {
+  line-height: var(--line-h2);
+  font-weight: var(--weight-large);
+}
+.h3 {
+  line-height: var(--line-h3);
+  font-weight: var(--weight-large);
+}
+.label,
+.eyebrow,
+.numbered > *::before {
+  line-height: var(--line-label);
+}
+:is(.btn, .pill, .sitebar-name) {
+  line-height: var(--line-lead);
+}
+.badge {
+  line-height: var(--line-caption);
+}
+/* Code has the style of the text around it. */
 .mono {
   font-size: 1em;
+}
+/* The 2 lines of the footer, and its logo, as tall as both. */
+.habilis-link :is(.strong, .label),
+.habilis-logo {
+  line-height: var(--line-body);
+}
+/* The sentences under the title of a section. */
+.section-title .quiet,
+.install > .quiet {
+  line-height: var(--type-body-loose);
 }
 
 /* The gap from the top: over the first box of the page, and over the bar once it
@@ -177,7 +264,11 @@ textarea,
     padding-inline: 8px;
   }
 }
-@media (max-width: 384px) {
+/* In rem of the bar, so with large text it is so on a wider phone too. */
+.sitebar {
+  container: sitebar / inline-size;
+}
+@container sitebar (max-width: 20.7rem) {
   .sitebar-box:has(> .pill) > .sitebar-name:not(:has(~ .site-menu)) {
     gap: 0;
     font-size: 0;
@@ -247,7 +338,8 @@ textarea,
   /* Clear of the mascot beside it. */
   max-width: 23em;
   color: var(--label);
-  font-size: var(--size-title3);
+  font-size: var(--type-title-3);
+  line-height: var(--type-title-3-line);
   font-weight: 500;
 }
 .hero-mascot {
@@ -312,7 +404,7 @@ textarea,
   --step-gap: var(--space-5);
   /* From the top of a step to the middle of its circle: the middle of the first
      line of the title, also of a title that takes 2. */
-  --step-mid: calc(var(--size-h3) * 0.61);
+  --step-mid: calc(var(--type-headline) * var(--type-headline-line) / 2);
   --step-bg: var(--gray4);
   --step-line: var(--gray3);
   /* Between a circle and the line, above and below. */
@@ -344,6 +436,9 @@ textarea,
 .connected-steps h3 {
   position: relative;
   counter-increment: step;
+  font-size: var(--type-headline);
+  line-height: var(--type-headline-line);
+  font-weight: var(--weight-headline);
 }
 .connected-steps h3::before {
   content: counter(step);
@@ -359,7 +454,8 @@ textarea,
   background: var(--step-bg);
   color: var(--label);
   font-family: var(--font-rounded);
-  font-size: var(--size-body);
+  font-size: var(--type-subhead);
+  line-height: var(--type-subhead-line);
   font-weight: 700;
 }
 @media (prefers-contrast: more) {
@@ -431,10 +527,13 @@ textarea,
 }
 .feature h3 {
   font-family: var(--font-rounded);
-  font-size: 20px;
+  font-size: var(--type-title-3);
+  line-height: var(--type-title-3-line);
   font-weight: 600;
 }
 .feature .quiet {
+  font-size: var(--type-second);
+  line-height: var(--type-second-line);
   text-wrap: pretty;
 }
 /* Forced colours drop the gray: an edge for the circle. */
@@ -470,10 +569,18 @@ textarea,
 .field > .icon-btn:active {
   background: var(--accent-press);
 }
-/* visage clips the text of a field (overflow: hidden, for the ellipsis) at
-   line-height 1, which cuts the descenders of g, j, p, y. Room below the line. */
-.field .mono {
-  line-height: 1.4;
+/* A command is read whole: it wraps, and the field grows. */
+.install .field {
+  height: auto;
+  min-height: var(--control);
+  border-radius: calc(var(--control) / 2);
+}
+.install .field > .mono {
+  padding-block: var(--space-2);
+  font-size: var(--type-subhead);
+  line-height: var(--type-subhead-line);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Install steps. */
@@ -490,6 +597,11 @@ textarea,
   grid-template-columns: 28px minmax(0, 1fr);
   gap: var(--space-2) var(--space-3);
   align-items: center;
+}
+.steps > li > span:first-child {
+  font-size: var(--type-headline);
+  line-height: var(--type-headline-line);
+  font-weight: var(--weight-headline);
 }
 .steps > li > .field {
   grid-column: 1 / -1;
