@@ -13,10 +13,11 @@ edition = "2024"
 rust-version = "1.93"
 
 [workspace.dependencies]
-# Both lockfiles hold rustls at 0.23.47. From 0.23.48 its `ring` provider prefers
-# P-384, so a server asks an older client to retry its hello, and iroh then
-# closes the connection ("No ALPN available"): a page and a CLI of different
-# ages do not connect. Before an update of rustls, test both of those pairs.
+# Both lockfiles hold rustls at 0.23.47. From 0.23.49 a server prefers P-384 to
+# the X25519 key that an older client sends, and asks it to retry. noq and iroh
+# then read the ALPN before the second hello, and close the connection ("No ALPN
+# available"): an older page does not reach a newer CLI. Before an update of
+# rustls, test a page and a CLI of different ages, both ways.
 #
 # Pinned to a habilis-network release tag. Bump all three together, and the
 # matching entries in crates/agent-inject-wasm-client/Cargo.toml.
