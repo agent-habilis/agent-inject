@@ -551,7 +551,7 @@ export const InjectPage = component(function* InjectPage() {
     if (spinner) await animated(spinner, 'leave')
     if (this.aborted.aborted) return
     shown.value = true
-    // The boxes are there now, and not painted yet: no frame shows them before they move.
+    // The boxes are there now, and not painted yet: no frame shows them before they fade in.
     flushSync()
     arrive()
   }

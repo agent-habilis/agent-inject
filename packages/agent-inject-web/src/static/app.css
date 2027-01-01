@@ -13,20 +13,19 @@ main:has(> .app-loading) { align-content: center; }
 /* The page opens: the spinner fades out, then the boxes come, each a little
    after the one before, in a new random order each time (utils/arrival). The page
    marks the spinner and the boxes that are there then (pages/inject), so a box
-   that comes later does not move. Each has its place from the first frame: only its opacity and a
-   small shift change, and nothing of them stays. The values are tokens, as the
-   design system may take them. With Reduce Motion visage stops all of it. */
+   that comes later is just there. Nothing moves: each has its place from the
+   first frame, and only its opacity changes. The values are tokens, as the design
+   system may take them. With Reduce Motion visage stops all of it. */
 :root {
   --leave-time: 100ms;
   --arrive-time: 300ms;
-  --arrive-step: 90ms; /* from a box to the next one, give or take 30ms */
-  --arrive-shift: 8px;
+  --arrive-step: 90ms; /* from a box to the next one; each starts up to 30ms after its step */
   --arrive-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .app-loading[data-leave] { animation: leave var(--leave-time) ease-out forwards; }
 [data-arrive] { animation: arrive var(--arrive-time) var(--arrive-ease) calc(var(--arrive-at) * var(--arrive-step)) backwards; }
 @keyframes leave { to { opacity: 0; } }
-@keyframes arrive { from { opacity: 0; transform: translateY(var(--arrive-shift)); } }
+@keyframes arrive { from { opacity: 0; } }
 
 /* The box of the connection: its title and its badge, and in a session that
    starts here the prompt for the agent. The badge is a little higher than the
