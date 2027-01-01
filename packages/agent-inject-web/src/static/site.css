@@ -432,6 +432,10 @@ textarea,
 .steps > li > .field {
   grid-column: 1 / -1;
 }
+/* 1, 2, 3: visage writes 01, 02, 03. */
+.numbered > *::before {
+  content: counter(num);
+}
 /* The number is a circle that fits its 28px column: .num pads it to 33px,
    which pushed it past the column, off centre, toward the text. */
 .steps > li::before {
