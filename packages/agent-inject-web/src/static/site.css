@@ -286,15 +286,10 @@ textarea,
   padding: calc(var(--pad) - var(--inset)) calc(var(--pad) - var(--inset)) 0;
 }
 
-/* Connected steps, in How it works and in the docs: numbered circles on a line,
+/* Connected steps, in the docs: numbered circles on a line,
    all gray, so the titles lead. The same names and values as on our other sites.
    Each step draws the line from its circle down to the next one, so the line
-   ends at the last circle. The circles are solid: they look the same on a card
-   and on the page. */
-.how {
-  display: grid;
-  gap: var(--space-5);
-}
+   ends at the last circle. */
 .connected-steps {
   --step: 2rem;
   --step-gap: var(--space-5);

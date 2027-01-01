@@ -1,7 +1,7 @@
 /**
- * The Home page, the landing page at `/`: the hero, the install steps, how a
- * session goes, the features and the footer. A server component: the build
- * writes it as HTML, and only its copy buttons and the toast hydrate.
+ * The Home page, the landing page at `/`: the hero, the install steps, the
+ * features and the footer. A server component: the build writes it as HTML, and
+ * only its copy buttons and the toast hydrate.
  */
 import { component } from 'visage-dom'
 
@@ -17,13 +17,6 @@ const STEPS = [
   { label: 'Add the MCP server to your agent', command: 'claude mcp add --scope user agent-inject -- agent-inject mcp' },
   { label: 'Or receive files yourself', command: 'agent-inject ~/inbox' },
 ]
-
-const HOW = [
-  { title: 'Ask', text: 'Tell your agent to expect a photo or a file.' },
-  { title: 'Scan', text: 'The agent shows a QR code. Scan it.' },
-  { title: 'Send', text: 'Add photos or files, or use the camera.' },
-  { title: 'Done', text: 'Press Done. The agent gets every path.' },
-] as const
 
 /**
  * 4 cards in a row, then 2 wide ones that fill a row of their own. A text
@@ -104,23 +97,6 @@ export const HomePage = component(function* HomePage() {
           <div class="quiet">
             Any MCP client works: its command is <code>agent-inject mcp</code>.
           </div>
-        </section>
-
-        <section class="card how span-12" id="how" attrs={{ 'aria-labelledby': 'h-how' }}>
-          <div class="section-title">
-            <h2 class="h2" id="h-how">
-              How it works
-            </h2>
-            <div class="quiet">From the phone in your hand to the agent, in 4 steps.</div>
-          </div>
-          <ol class="connected-steps" attrs={LIST}>
-            {HOW.map((step) => (
-              <li>
-                <h3 class="h3">{step.title}</h3>
-                <div class="quiet">{step.text}</div>
-              </li>
-            ))}
-          </ol>
         </section>
 
         <section class="card card--flush features span-12" id="features" attrs={{ 'aria-labelledby': 'h-features' }}>
