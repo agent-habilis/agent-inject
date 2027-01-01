@@ -1,16 +1,19 @@
-/* The phone page under `/app`, over site.css: the head, a card per way to add,
+/* The phone page under `/app`, over site.css: the connection, a card per way to add,
    the camera, the list of files and Done. As wide as every
    other page (visage's .site), and 1 column on a phone. */
 
-/* The page's title and the link's state, right under the bar. */
-.page-head { padding-top: var(--space-5); align-items: center; }
-.link-state { display: inline-flex; flex: none; }
-.link-state .badge { height: var(--control-sm); padding-inline: var(--space-3); font-size: var(--size-body); }
-
-/* A session that starts here: the prompt for the agent, and its button. */
-.agent-prompt { display: grid; gap: var(--space-4); }
+/* The box of the connection: its title and its badge, and in a session that
+   starts here the prompt for the agent. The badge is a little higher than the
+   title, and takes no room for it: the title is where the other boxes have it. */
+.connection-card, .agent-prompt { display: grid; gap: var(--space-4); }
+.link-state { display: inline-flex; flex: none; height: 0; align-items: center; }
+.link-state .badge { align-self: center; height: var(--control-sm); padding-inline: var(--space-3); font-size: var(--size-body); }
+/* On the narrowest phones the longest state still fits beside the title. */
+@media (max-width: 359px) {
+  .link-state .badge { padding-inline: var(--space-2); font-size: var(--size-label); }
+}
 @media (min-width: 640px) {
-  .agent-prompt > .btn { justify-self: start; }
+  .connection-card .btn { justify-self: start; }
 }
 .agent-prompt-text { padding: var(--space-4); border-radius: var(--radius-sm); background: var(--fill4); white-space: pre-wrap; overflow-wrap: anywhere; }
 

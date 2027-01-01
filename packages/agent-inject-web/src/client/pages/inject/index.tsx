@@ -14,11 +14,10 @@ import { loadWasm } from 'agent-inject-wasm'
 import { component, signal, untrack, type Child } from 'visage-dom'
 
 import { AddButtons } from '../../components/add-buttons/index.tsx'
-import { AgentPrompt } from '../../components/agent-prompt/index.tsx'
 import { CameraSheet } from '../../components/camera/index.tsx'
+import { ConnectionCard, type Phase } from '../../components/connection-card/index.tsx'
 import { SiteBar } from '../../components/site-bar/index.tsx'
 import { SiteFooter } from '../../components/site-footer/index.tsx'
-import { StatusBadge } from '../../components/status-badge/index.tsx'
 import { ToastView } from '../../components/toast/index.tsx'
 import { UploadList } from '../../components/upload-list/index.tsx'
 import {
@@ -33,16 +32,6 @@ import { type Item, UploadQueue, isIdle } from '../../utils/upload-queue/index.t
 
 /** Dials in a row that may fail before the page gives up and asks. */
 const MAX_FAILED_DIALS = 4
-
-type Phase =
-  /** Started here, and no agent yet. */
-  | { kind: 'waiting' }
-  | { kind: 'connecting' }
-  | { kind: 'connected'; dataPath: string }
-  | { kind: 'reconnecting'; reason: string }
-  | { kind: 'failed'; reason: string }
-  | { kind: 'finishing' }
-  | { kind: 'finished'; count: number }
 
 const hidden = { 'aria-hidden': 'true' }
 
@@ -72,7 +61,7 @@ const Notice = component<{ testId: string; icon: string; hue?: string; title: st
         <span class="i-badge" dataset={props.hue ? { hue: props.hue } : {}} attrs={hidden}>
           <span class={`i i-${props.icon}`}></span>
         </span>
-        <h1 class="h2">{props.title}</h1>
+        <h2 class="h2">{props.title}</h2>
         <div class="quiet">{props.text}</div>
         {props.action ?? null}
       </section>
@@ -87,7 +76,7 @@ const Failure = component<{ testId: string; title: string; reason: string; actio
       <span class="i-badge" attrs={hidden}>
         <span class="i i-alert"></span>
       </span>
-      <h1 class="h2">{props.title}</h1>
+      <h2 class="h2">{props.title}</h2>
       <div class="mono quiet selectable reason">{props.reason}</div>
       {props.action ?? null}
     </section>
@@ -95,76 +84,26 @@ const Failure = component<{ testId: string; title: string; reason: string; actio
 })
 
 /**
- * Before the address is read: the bar and the title. The server writes this. No
- * state yet: a session starts Connecting or Waiting, and a guess would blink.
+ * The page in every state: the bar, the title, which only a screen reader needs,
+ * the box of the connection, and what the state has under it.
  */
-const Starting = component(function* Starting() {
+const Screen = component<{
+  phase: Phase | null
+  code?: string
+  onReconnect?: () => void
+  /** Files can be added. */
+  open?: boolean
+  children?: Child | Child[]
+}>(function* Screen(props) {
   yield () => (
     <>
       <SiteBar page="app" />
-      <main class="bento" id="main">
-        <PageHead phase={null} />
+      <main class="bento" id="main" data-testid={props.open ? 'inject-page' : undefined}>
+        <h1 class="visually-hidden">Send files</h1>
+        <ConnectionCard phase={props.phase} code={props.code} onReconnect={props.onReconnect} />
+        {props.children}
       </main>
     </>
-  )
-})
-
-/** The link's state, as a badge beside the page's title. */
-const LinkState = component<{ phase: Phase; onReconnect?: () => void }>(function* LinkState(props) {
-  yield () => {
-    const phase = props.phase
-    switch (phase.kind) {
-      case 'waiting':
-        return (
-          <span class="link-state" data-testid="inject-status">
-            <StatusBadge hue="yellow">Waiting</StatusBadge>
-          </span>
-        )
-      case 'connecting':
-        return (
-          <span class="link-state" data-testid="inject-status">
-            <StatusBadge hue="yellow">Connecting</StatusBadge>
-          </span>
-        )
-      case 'connected':
-        // Which path carries the bytes is a debugging detail, so it is a tooltip.
-        return (
-          <span class="link-state" data-testid="inject-status" title={`over ${phase.dataPath}`}>
-            <StatusBadge hue="green">Connected</StatusBadge>
-          </span>
-        )
-      case 'reconnecting':
-        return (
-          <span class="link-state" data-testid="inject-status" title={phase.reason}>
-            <StatusBadge hue="orange">Reconnecting</StatusBadge>
-          </span>
-        )
-      case 'finishing':
-        return (
-          <span class="link-state" data-testid="inject-status">
-            <StatusBadge>Finishing</StatusBadge>
-          </span>
-        )
-      case 'failed':
-        return (
-          <button type="button" class="btn btn--sm" onclick={() => props.onReconnect?.()}>
-            Reconnect
-          </button>
-        )
-      case 'finished':
-        return null
-    }
-  }
-})
-
-/** The page's title, outside the cards, and the link's state. */
-const PageHead = component<{ phase: Phase | null; onReconnect?: () => void }>(function* PageHead(props) {
-  yield () => (
-    <div class="span-12 section-head page-head row row--between">
-      <h1 class="h1">Send</h1>
-      {/* With no state yet, its room. */}
-      {props.phase ? <LinkState phase={props.phase} onReconnect={props.onReconnect} /> : <span class="link-state"></span>}
-    </div>
   )
 })
 
@@ -265,77 +204,71 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
     const current = phase.value
     if (current.kind === 'finished') {
       return (
-        <>
-          <SiteBar page="app" />
-          <main class="bento" id="main">
-            <Notice
-              testId="inject-finished"
-              icon="check"
-              hue="green"
-              title="Finished"
-              text={`${current.count === 1 ? '1 file' : `${current.count} files`} sent. You can close this page.`}
-            />
-          </main>
-        </>
+        <Screen phase={current}>
+          <Notice
+            testId="inject-finished"
+            icon="check"
+            hue="green"
+            title="Finished"
+            text={`${current.count === 1 ? '1 file' : `${current.count} files`} sent. You can close this page.`}
+          />
+        </Screen>
       )
     }
     if (current.kind === 'failed' && items.value.length === 0) {
       return (
-        <>
-          <SiteBar page="app" />
-          <main class="bento" id="main">
-            <Failure
-              testId="inject-failed"
-              title="Could not reach agent-inject"
-              reason={current.reason}
-              action={
-                looksLikeTicket(ticket) ? (
-                  <button type="button" class="btn" onclick={() => start()}>
-                    Try again
-                  </button>
-                ) : null
-              }
-            />
-          </main>
-        </>
+        <Screen phase={current}>
+          <Failure
+            testId="inject-failed"
+            title="Could not reach agent-inject"
+            reason={current.reason}
+            action={
+              looksLikeTicket(ticket) ? (
+                <button type="button" class="btn" onclick={() => start()}>
+                  Try again
+                </button>
+              ) : null
+            }
+          />
+        </Screen>
       )
     }
     // Done means "I sent what I meant to", so it waits for a file to land.
     const canFinish =
       current.kind === 'connected' && isIdle(items.value) && items.value.some((item) => item.status === 'saved')
     return (
-      <>
-        <SiteBar page="app" />
-        <main class="bento" id="main" data-testid="inject-page">
-          <PageHead phase={current} onReconnect={start} />
-          {invited && <AgentPrompt code={ticket} />}
-          <AddButtons
-            onFiles={add}
-            onCamera={() => {
-              cameraOpen.value = true
+      <Screen
+        phase={current}
+        open
+        code={invited ? ticket : undefined}
+        onReconnect={current.kind === 'failed' ? start : undefined}
+      >
+        <AddButtons
+          onFiles={add}
+          onCamera={() => {
+            cameraOpen.value = true
+          }}
+        />
+        <UploadList items={items.value} onRetry={(id) => queue.retry(id)} />
+        <button
+          type="button"
+          class={`span-12 btn btn--lg btn--block${canFinish ? ' btn--primary' : ''}`}
+          data-testid="done"
+          disabled={!canFinish}
+          onclick={() => void finish()}
+        >
+          Done
+        </button>
+        {/* Over the page, not in it: no card moves for the camera. */}
+        {cameraOpen.value && (
+          <CameraSheet
+            onShot={(file: File) => add([file])}
+            onClose={() => {
+              cameraOpen.value = false
             }}
           />
-          <UploadList items={items.value} onRetry={(id) => queue.retry(id)} />
-          <button
-            type="button"
-            class={`span-12 btn btn--lg btn--block${canFinish ? ' btn--primary' : ''}`}
-            data-testid="done"
-            disabled={!canFinish}
-            onclick={() => void finish()}
-          >
-            Done
-          </button>
-          {/* Over the page, not in it: no card moves for the camera. */}
-          {cameraOpen.value && (
-            <CameraSheet
-              onShot={(file: File) => add([file])}
-              onClose={() => {
-                cameraOpen.value = false
-              }}
-            />
-          )}
-        </main>
-      </>
+        )}
+      </Screen>
     )
   }
 })
@@ -382,15 +315,13 @@ export const InjectPage = component(function* InjectPage() {
     const now = route.value
     switch (now.kind) {
       case 'starting':
-        return <Starting />
+        // The server writes this: the box, with no state yet.
+        return <Screen phase={null} />
       case 'bad':
         return (
-          <>
-            <SiteBar page="app" />
-            <main class="bento" id="main">
-              <Failure testId="inject-failed" title={now.title} reason={now.error} />
-            </main>
-          </>
+          <Screen phase={{ kind: 'failed', reason: now.error }}>
+            <Failure testId="inject-failed" title={now.title} reason={now.error} />
+          </Screen>
         )
       case 'session':
         return <InjectSession key={now.ticket} ticket={now.ticket} invited={now.invited} connect={connect} />

@@ -190,7 +190,7 @@ test('Done waits for uploads, finishes the session, and stops redialling', async
   expect(connections).toHaveLength(1)
 })
 
-test('the header names the app on the left and the link state on the right', async () => {
+test('the bar names the app, and the box has the link state', async () => {
   root = render(
     InjectSession({
       ticket: '3xYz',
@@ -204,6 +204,90 @@ test('the header names the app on the left and the link state on the right', asy
   // Which path carries the bytes is a debugging detail; it lives on the title.
   expect(status()).toBe('Connected')
   expect(host.querySelector('[data-testid="inject-status"]')?.getAttribute('title')).toBe('over relay')
+})
+
+/** The box of the connection: its title, and its badge, which a screen reader hears. */
+function box() {
+  const card = host.querySelector('[data-testid="connection"]')
+  return {
+    h1: host.querySelectorAll('h1').length,
+    title: card?.querySelector('h2')?.textContent,
+    badge: card?.querySelector('[role="status"]')?.textContent.trim(),
+  }
+}
+
+test('the box of the connection shows its state in every state of a session', async () => {
+  const connections: FakeConnection[] = []
+  let refuse = false
+  root = render(
+    InjectSession({
+      ticket: '3xYz',
+      connect: () => {
+        if (refuse) return Promise.reject(new Error('gone'))
+        const opened = fakeConnection()
+        connections.push(opened)
+        return Promise.resolve(opened)
+      },
+    }),
+    host,
+  )
+  expect(box()).toEqual({ h1: 1, title: 'Connection', badge: 'Connecting' })
+  await settle()
+  expect(box()).toEqual({ h1: 1, title: 'Connection', badge: 'Connected' })
+
+  refuse = true
+  connections[0]?.drop('gone')
+  await settle()
+  expect(box()).toEqual({ h1: 1, title: 'Connection', badge: 'Reconnecting' })
+  refuse = false
+
+  root.unmount()
+  root = render(InjectSession({ ticket: '3xYz', connect: () => Promise.resolve(fakeConnection()) }), host)
+  await settle()
+  pick(['a.jpg'])
+  await settle()
+  doneButton().click()
+  await settle()
+  expect(box()).toEqual({ h1: 1, title: 'Connection', badge: 'Finished' })
+})
+
+test('the live region stays the same element, so each change is heard', async () => {
+  root = render(InjectSession({ ticket: '3xYz', connect: () => Promise.resolve(fakeConnection()) }), host)
+  const region = host.querySelector('[data-testid="connection"] [role="status"]')
+  await settle()
+  pick(['a.jpg'])
+  await settle()
+  doneButton().click()
+  await settle()
+  expect(region?.textContent.trim()).toBe('Finished')
+  expect(region?.isConnected).toBe(true)
+})
+
+test('a finish that fails keeps the files, says so, and offers to reconnect', async () => {
+  let dials = 0
+  const broken = () => {
+    dials += 1
+    return Promise.resolve({ ...fakeConnection(), finish: () => Promise.reject(new Error('gone')) })
+  }
+  root = render(InjectSession({ ticket: '3xYz', connect: broken }), host)
+  await settle()
+  pick(['a.jpg'])
+  await settle()
+  doneButton().click()
+  await settle()
+  expect(box()).toEqual({ h1: 1, title: 'Connection', badge: 'Not connected' })
+  expect(host.querySelectorAll('[data-testid="upload-row"]').length).toBe(1)
+  host.querySelector<HTMLButtonElement>('[data-testid="reconnect"]')?.click()
+  await settle()
+  expect(dials).toBe(2)
+  expect(box().badge).toBe('Connected')
+})
+
+test('a link that is wrong shows the box too', async () => {
+  root = render(InjectSession({ ticket: 'no/pe', connect: () => Promise.resolve(fakeConnection()) }), host)
+  await settle()
+  expect(box()).toEqual({ h1: 1, title: 'Connection', badge: 'Not connected' })
+  expect(host.querySelector('[data-testid="reconnect"]')).toBeNull()
 })
 
 test('the empty state holds the room of the list, unseen once a file comes', async () => {
