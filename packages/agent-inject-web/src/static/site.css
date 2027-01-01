@@ -370,6 +370,8 @@ textarea,
   min-height: 0;
   padding: var(--feature-pad);
   border-radius: var(--radius-inner);
+  /* The ground of the code fields in the steps of Install. */
+  background: var(--fill3);
 }
 @media (max-width: 430px) {
   .feature {
