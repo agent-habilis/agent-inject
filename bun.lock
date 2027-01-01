@@ -18,7 +18,7 @@
       "version": "0.0.0",
       "dependencies": {
         "agent-inject-wasm": "workspace:*",
-        "visage": "git+ssh://git@github.com/agent-habilis/visage.git#fe5b11e28dc8566fdce09527d3d9259bec96ebc4",
+        "visage": "git+ssh://git@github.com/agent-habilis/visage.git#96f222e7f37ad2a4427971413ded8d0dc19d566b",
       },
       "devDependencies": {
         "micromark": "4.0.3",
@@ -123,7 +123,7 @@
 
     "undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
 
-    "visage": ["visage@git+ssh://git@github.com/agent-habilis/visage.git#fe5b11e28dc8566fdce09527d3d9259bec96ebc4", {}, "fe5b11e28dc8566fdce09527d3d9259bec96ebc4"],
+    "visage": ["visage@git+ssh://git@github.com/agent-habilis/visage.git#96f222e7f37ad2a4427971413ded8d0dc19d566b", {}, "96f222e7f37ad2a4427971413ded8d0dc19d566b"],
 
     "whatwg-mimetype": ["whatwg-mimetype@3.0.0", "", {}, "sha512-nt+N2dzIutVRxARx1nghPKGv1xHikU7HKdfafKkLNLindmPU/ch3U31NOCGGA/dmPcmb1VlofO0vnKAcsm0o/Q=="],
 

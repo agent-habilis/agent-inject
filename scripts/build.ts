@@ -66,6 +66,7 @@ async function rendered(): Promise<Rendered> {
 }
 
 const text = (name: string) => Bun.file(path.join(STATIC, name)).text()
+const vendored = (name: string) => Bun.file(path.join(WEB, 'vendor', 'visage', name)).text()
 
 /**
  * A stylesheet with each `url("/icons/<name>.svg")` inlined as a data URL, as
@@ -120,7 +121,7 @@ export async function buildSite(out: string, { wasm = true }: { wasm?: boolean }
     'docs.js': scripts.docs,
     'app.js': scripts.app,
     ...chunks,
-    'visage.css': await Bun.file(path.join(WEB, 'vendor', 'visage', 'system.css')).text(),
+    'visage.css': (await Promise.all(['system.css', 'site-footer.css'].map(vendored))).join('\n'),
     'site.css': await withIcons('site.css'),
     'docs.css': await withIcons('docs.css'),
     'app.css': await withIcons('app.css'),

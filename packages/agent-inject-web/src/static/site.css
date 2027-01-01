@@ -499,10 +499,6 @@ textarea,
   }
 }
 
-.site-footer {
-  margin-top: var(--space-6);
-  gap: var(--space-4);
-}
 /* The footer is at least at the bottom of the screen: the page fills it, the
    screen's content takes the room left, and its cards keep their height. */
 .site {
@@ -520,21 +516,6 @@ textarea,
   flex: 1 0 auto;
   align-content: start;
 }
-/* The footer is no box: it sits on the page, under the content. */
-.site-footer {
-  background: transparent;
-  border-radius: 0;
-  padding-inline: var(--space-2);
-}
-.site-footer .label {
-  color: var(--text-faint);
-}
-.foot-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 /* The toast of a copy: visage's toast, at the bottom centre, over the page.
    It rises from below the screen and sinks back, its opacity on the same
    curve as its place, so it fades in as it rises and out as it sinks. The
@@ -612,35 +593,3 @@ textarea,
     transform: none;
   }
 }
-
-/* The agent-habilis logo in the footer (components/habilis-logo). */
-.habilis-logo {
-  display: block;
-  flex: none;
-}
-/* As tall as the 2 lines beside it (2 line heights and the stack's 2px gap,
-   at their font size), and square: it follows their size, Dynamic Type too. */
-.habilis-link .habilis-logo {
-  font-size: var(--size-body);
-  width: calc(2lh + 2px);
-  height: calc(2lh + 2px);
-}
-/* The logo and its name link to agent-habilis.com: the text keeps its colours, and the name has a line under it on hover. */
-.habilis-link {
-  color: inherit;
-  text-decoration: none;
-  border-radius: var(--radius-sm);
-}
-.habilis-link:hover .strong {
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-/* Both lines at the size of the pills beside them (visage's small button: --size-body). */
-.habilis-link .strong,
-.habilis-link .label {
-  font-size: var(--size-body);
-}
-.habilis-link .strong {
-  font-family: var(--font-rounded);
-}
-

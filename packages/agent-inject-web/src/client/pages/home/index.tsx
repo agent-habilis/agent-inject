@@ -4,11 +4,11 @@
  * only its copy buttons and the toast hydrate.
  */
 import { component } from 'visage-dom'
+import { SiteFooter } from 'visage/site-footer'
 
 import { CopyButton } from '../../components/copy-button/index.tsx'
 import { mascotLarge } from '../../components/mascot/index.ts'
 import { SiteBar } from '../../components/site-bar/index.tsx'
-import { SiteFooter } from '../../components/site-footer/index.tsx'
 import { ToastView } from '../../components/toast/index.tsx'
 import { APP_BASE } from '../../utils/ticket/index.ts'
 
@@ -119,7 +119,7 @@ export const HomePage = component(function* HomePage() {
         </section>
       </main>
 
-      <SiteFooter />
+      <SiteFooter site="agent-inject" />
       <ToastView />
     </>
   )
