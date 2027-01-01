@@ -31,37 +31,43 @@
   max-height: calc(100dvh - var(--under-bar) - var(--gap));
   overflow-y: auto;
 }
-.sidebar {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--inset);
-  border-radius: var(--radius-lg);
-  background: var(--bg2);
-}
-.sidebar h2 {
-  padding-inline: var(--space-3);
-}
+/* The pages: a list on a line, as the list on the other side. No box, no gaps, so
+   the line has no breaks, and its part at the open page is white. */
 .sidebar ul,
 .toc ul {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.sidebar .pill {
-  display: flex;
-  justify-content: flex-start;
-  width: 100%;
-  padding-inline: var(--space-3);
-  color: var(--text-quiet);
-  font-weight: var(--weight-body);
+.toc ul {
+  gap: 2px;
 }
-.sidebar .pill[aria-current='page'] {
-  background: var(--fill3);
-  color: var(--text-strong);
+.sidebar a {
+  display: block;
+  padding: 9px 0 9px 16px;
+  border-left: 2px solid var(--separator);
+  color: var(--text-quiet);
+  font-size: var(--size-lead);
+  line-height: 1;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .sidebar a:hover {
+    color: var(--text-strong);
+  }
+}
+.sidebar a[aria-current='page'] {
+  border-color: var(--label);
+  color: var(--label);
   font-weight: 600;
+}
+@media (forced-colors: active) {
+  .sidebar a[aria-current='page'] {
+    border-color: Highlight;
+  }
 }
 .toc {
   display: grid;

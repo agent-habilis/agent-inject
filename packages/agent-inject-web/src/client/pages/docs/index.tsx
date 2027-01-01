@@ -1,11 +1,12 @@
 /**
  * A page of the docs: the pages at the left, the article, and its sections at
  * the right, as on agent-gossip.com. A server component: the build writes it as
- * HTML, and only the menu, the copy buttons and the toast hydrate.
+ * HTML, and only the menus, the copy buttons and the toast hydrate.
  */
 import { component } from 'visage-dom'
 
 import { CopyButton } from '../../components/copy-button/index.tsx'
+import { DocsMenu } from '../../components/docs-menu/index.tsx'
 import { SiteBar } from '../../components/site-bar/index.tsx'
 import { SiteFooter } from '../../components/site-footer/index.tsx'
 import { SiteMenu } from '../../components/site-menu/index.tsx'
@@ -60,20 +61,7 @@ export const DocsPage = component<{ pages: readonly DocPage[]; at: number }>(fun
       <>
         <SiteBar page="docs" docsHref={page.href} menu={<SiteMenu pages={links} open={page.href} />} />
         <div class="docs">
-          <nav class="sidebar" attrs={{ 'aria-labelledby': 'h-docs' }}>
-            <h2 class="eyebrow" id="h-docs">
-              Docs
-            </h2>
-            <ul attrs={LIST}>
-              {links.map(({ href, title }) => (
-                <li>
-                  <a class="pill" href={href} attrs={href === page.href ? { 'aria-current': 'page' } : {}}>
-                    {title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <DocsMenu pages={links} open={page.href} />
 
           <main class="article" id="main" attrs={{ tabindex: '-1' }}>
             <article>{page.content.map(piece)}</article>
