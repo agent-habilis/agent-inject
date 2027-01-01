@@ -43,6 +43,18 @@
     text-underline-offset: 0.18em;
   }
 }
+/* A move to another page of the site cross-fades, as on our other sites, Back and
+   Forward too. Every page here is a document, so the browser does it alone, and
+   one that cannot changes the page at once. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.25s;
+}
 .brand-mark {
   flex: none;
   width: 32px;
