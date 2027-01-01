@@ -12,7 +12,7 @@
  * and the user can reconnect.
  */
 import { loadWasm } from 'agent-inject-wasm'
-import { component, signal, untrack, type Child } from 'visage-dom'
+import { component, flushSync, signal, untrack, type Child } from 'visage-dom'
 
 import { AddButtons } from '../../components/add-buttons/index.tsx'
 import { CameraSheet } from '../../components/camera/index.tsx'
@@ -475,14 +475,39 @@ async function spinnerSeen(signal: AbortSignal): Promise<void> {
 }
 
 /**
+ * Gives `element` the mark that starts its animation in app.css, and takes it
+ * away at the end. Resolves then: at once with Reduce Motion, in a tab that
+ * nobody sees, or where a browser cannot say when the end is.
+ */
+async function animated(element: HTMLElement, mark: 'leave' | 'arrive'): Promise<void> {
+  if (document.hidden) return
+  element.dataset[mark] = ''
+  const running = element.getAnimations?.() ?? []
+  await Promise.allSettled(running.map((animation) => animation.finished))
+  delete element.dataset[mark]
+}
+
+/** The boxes of the page, in the order one reads them. */
+const BOXES = '#main > :not(.visually-hidden, .bento), #main > .bento > *'
+
+/** The boxes that are there now come one after the other. All of them can be used at once. */
+function arrive(): void {
+  for (const [at, box] of document.querySelectorAll<HTMLElement>(BOXES).entries()) {
+    box.style.setProperty('--arrive-at', String(at))
+    void animated(box, 'arrive').then(() => box.style.removeProperty('--arrive-at'))
+  }
+}
+
+/**
  * The page: a client component. The server writes the bar and a spinner, the
  * same for every session; in the browser, the address names the session. Its
- * boxes come all at once, when the session is known and the spinner has had its
- * time. The session does not wait for that: it connects behind the spinner.
+ * boxes take their places all at once, when the session is known and the spinner
+ * has had its time. The session does not wait for that: it connects behind the
+ * spinner.
  */
 export const InjectPage = component(function* InjectPage() {
   const route = signal<Route>({ kind: 'starting' })
-  const seen = signal(false)
+  const shown = signal(false)
   const boxes = (loading: boolean) => {
     const now = route.value
     switch (now.kind) {
@@ -500,7 +525,7 @@ export const InjectPage = component(function* InjectPage() {
     }
   }
   const render = () => {
-    const loading = !seen.value || route.value.kind === 'starting'
+    const loading = !shown.value
     return (
       <>
         <Screen>
@@ -512,25 +537,45 @@ export const InjectPage = component(function* InjectPage() {
     )
   }
   yield this.client(render)
+  /** The spinner has had its time. */
+  let seen = false
+  let leaving = false
+  /** Once for a page: the spinner goes, and the boxes come. */
+  const reveal = async () => {
+    if (!seen || leaving || untrack(() => route.value).kind === 'starting') return
+    leaving = true
+    const spinner = document.querySelector<HTMLElement>('.app-loading')
+    if (spinner) await animated(spinner, 'leave')
+    if (this.aborted.aborted) return
+    shown.value = true
+    // The boxes are there now, and not painted yet: no frame shows them before they move.
+    flushSync()
+    arrive()
+  }
   let opens = 0
   const open = async () => {
     const turn = ++opens
     // A newer address may open in the meantime.
     const isCurrent = () => !this.aborted.aborted && turn === opens
     const late = setTimeout(() => {
-      if (isCurrent()) route.value = { kind: 'bad', title: 'Could not start', error: 'agent-inject did not load in time' }
+      if (!isCurrent()) return
+      route.value = { kind: 'bad', title: 'Could not start', error: 'agent-inject did not load in time' }
+      void reveal()
     }, START_LIMIT_MS)
     this.aborted.addEventListener('abort', () => clearTimeout(late), { once: true })
     const opened = await openRoute(isCurrent)
     clearTimeout(late)
-    if (isCurrent()) route.value = opened
+    if (!isCurrent()) return
+    route.value = opened
+    void reveal()
   }
   // Another link in the same tab changes only the hash, and loads no page.
   // replaceState does not fire this.
   window.addEventListener('hashchange', () => void open(), { signal: this.aborted })
   void open()
   void spinnerSeen(this.aborted).then(() => {
-    seen.value = true
+    seen = true
+    void reveal()
   })
   yield render
 })

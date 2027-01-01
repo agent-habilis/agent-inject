@@ -526,7 +526,7 @@ async function start(address: string, paint: number | null = 0) {
   }
 }
 
-test('a fast start: the spinner stays its minimum, then every box comes at once', async () => {
+test('a fast start: the spinner stays its minimum, then every box is in its place at once', async () => {
   using invite = pendingInvite()
   using page = await start('/app/inject')
   invite.codes[0]?.('3xYz')
@@ -622,6 +622,99 @@ test('the focus stays where it is when the boxes come', async () => {
   await page.wait(MIN_LOADING_MS)
   expect(spinner()).toBeNull()
   expect(document.activeElement).toBe(brand)
+})
+
+/** Animations that run until `end`, in a browser that has them. happy-dom has none. */
+function animations() {
+  const ends: (() => void)[] = []
+  const proto = HTMLElement.prototype as { getAnimations?: unknown }
+  const before = Object.getOwnPropertyDescriptor(proto, 'getAnimations')
+  Object.defineProperty(proto, 'getAnimations', {
+    configurable: true,
+    value: () => [{ finished: new Promise<void>((resolve) => ends.push(resolve)) }],
+  })
+  return {
+    end: async () => {
+      for (const end of ends.splice(0)) end()
+      await settle()
+    },
+    [Symbol.dispose]: () => {
+      if (before) Object.defineProperty(proto, 'getAnimations', before)
+      else Reflect.deleteProperty(proto, 'getAnimations')
+    },
+  }
+}
+
+/** The marked boxes, each with its title or its words, in the order in which they come. */
+function arriving(): (string | undefined)[] {
+  const marked = [...host.querySelectorAll<HTMLElement>('[data-arrive]')]
+  const at = (box: HTMLElement) => Number(box.style.getPropertyValue('--arrive-at'))
+  return marked.sort((a, b) => at(a) - at(b)).map((box) => (box.querySelector('h2') ?? box).textContent?.trim())
+}
+
+test('the spinner goes first, then the boxes come in the order one reads them, and keep no mark', async () => {
+  using _ = spyOn(client, 'connect').mockReturnValue(new Promise(() => {}))
+  using moves = animations()
+  using page = await start('/app/inject#ticket=3xYz')
+  await page.wait(MIN_LOADING_MS)
+  expect(spinner()?.hasAttribute('data-leave')).toBe(true)
+  expect(boxes()).toBe(0)
+
+  await moves.end()
+  expect(spinner()).toBeNull()
+  expect(arriving()).toEqual(['Connection', 'Files', 'Camera', 'Uploads', 'Done'])
+  // They can be used while they come.
+  pick(['a.jpg'])
+  await settle()
+  expect(host.querySelectorAll('[data-testid="upload-row"]').length).toBe(1)
+
+  await moves.end()
+  expect(arriving()).toEqual([])
+  expect(host.querySelector('[style*="--arrive"]')).toBeNull()
+})
+
+test('the boxes come once: not on a change of state, nor for another link', async () => {
+  const opened = fakeConnection()
+  using _ = spyOn(client, 'connect').mockReturnValue(Promise.resolve(opened))
+  using moves = animations()
+  using page = await start('/app/inject#ticket=3xYz')
+  await page.wait(MIN_LOADING_MS)
+  await moves.end()
+  await moves.end()
+  pick(['a.jpg'])
+  await settle()
+  expect(arriving()).toEqual([])
+  doneButton().click()
+  await settle()
+  expect(status()).toBe('Finished')
+  expect(arriving()).toEqual([])
+
+  happyDOM.setURL('http://localhost/app/inject#ticket=4abc')
+  window.dispatchEvent(new Event('hashchange'))
+  await settle()
+  expect(doneButton()).toBeDefined()
+  expect(arriving()).toEqual([])
+})
+
+test('in a tab that nobody sees, and with no animations, the boxes are just there', async () => {
+  using _ = spyOn(client, 'connect').mockReturnValue(new Promise(() => {}))
+  {
+    using page = await start('/app/inject#ticket=3xYz')
+    await page.wait(MIN_LOADING_MS)
+    expect(doneButton()).toBeDefined()
+    expect(arriving()).toEqual([])
+  }
+  using moves = animations()
+  Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+  try {
+    using page = await start('/app/inject#ticket=3xYz')
+    await page.wait(MIN_LOADING_MS)
+    expect(doneButton()).toBeDefined()
+    expect(arriving()).toEqual([])
+    await moves.end()
+  } finally {
+    Reflect.deleteProperty(document, 'hidden')
+  }
 })
 
 test('another link in the same tab opens its session, though only the hash changes', async () => {
