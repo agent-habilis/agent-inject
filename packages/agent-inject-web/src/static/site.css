@@ -17,9 +17,6 @@
 :is(.prose, .lead, .note, .empty) a:not([class]) {
   color: var(--accent-soft);
 }
-[data-hue='accent'] {
-  --hue: var(--accent);
-}
 .brand-mark {
   flex: none;
   width: 32px;
@@ -165,13 +162,6 @@ textarea,
 .i-copy { --i: url("/icons/copy.svg"); }
 .i-check { --i: url("/icons/check.svg"); }
 .i-alert { --i: url("/icons/circle-alert.svg"); }
-
-/* A card's symbol: dim, the soft accent on a tint of itself. The one bright
-   circle is the brand's. */
-.feature .i-badge[data-hue] {
-  background: color-mix(in srgb, var(--accent-soft) 18%, transparent);
-  color: var(--accent-soft);
-}
 
 /* ---- the landing page: the boxes of agent-gossip.com, in purple ---- */
 .landing {
@@ -362,23 +352,54 @@ textarea,
   padding: 0;
   list-style: none;
 }
-/* Flex, and no size container: in Safari on iOS a row could keep the minimum
+/* A feature: a white symbol in a gray circle, its title, its text, all from the
+   top of the card. No minimum height: a row is as high as its highest card. The
+   same names and values as on our other sites.
+   Flex, and no size container: in Safari on iOS a row could keep the minimum
    height of these cards, and the text went out at the bottom. */
 .feature {
+  --feature-pad: 20px;
+  --feature-gap: 16px;
+  --feature-icon: 40px;
+  --feature-icon-bg: var(--gray3);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: var(--feature-gap);
   container-type: normal;
+  min-height: 0;
+  padding: var(--feature-pad);
   border-radius: var(--radius-inner);
 }
-/* The titles of a row are level, whatever the lines under them: each one follows
-   its badge at the same distance. The 2 wide cards keep theirs at the bottom. */
-.feature.span-3 {
-  justify-content: flex-start;
-}
-@container page (max-width: 999px) {
+@media (max-width: 430px) {
   .feature {
-    justify-content: flex-start;
+    --feature-pad: 16px;
+  }
+}
+.feature .i-badge {
+  width: var(--feature-icon);
+  height: var(--feature-icon);
+  background: var(--feature-icon-bg);
+  color: var(--label);
+  /* A symbol of 22px: visage draws it at 1.25em. */
+  font-size: calc(22px / 1.25);
+}
+.feature .stack {
+  gap: 4px;
+}
+.feature h3 {
+  font-family: var(--font-rounded);
+  font-size: 20px;
+  font-weight: 600;
+}
+.feature .quiet {
+  font-size: 15px;
+  text-wrap: pretty;
+}
+/* Forced colours drop the gray: an edge for the circle. */
+@media (forced-colors: active) {
+  .feature .i-badge {
+    border: 1px solid CanvasText;
   }
 }
 
@@ -446,10 +467,6 @@ textarea,
 }
 
 @media (max-width: 639px) {
-  .feature {
-    min-height: 0;
-    gap: var(--space-5);
-  }
   /* The buttons of a row share its width, an easy tap each: the hero's
      App and Docs in halves. */
   .fill-row > .btn {

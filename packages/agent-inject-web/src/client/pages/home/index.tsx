@@ -130,7 +130,7 @@ export const HomePage = component(function* HomePage() {
           <ul class="bento" attrs={LIST}>
             {FEATURES.map((feature, at) => (
               <li class={`card card--raised feature ${at < 4 ? 'span-3' : 'span-6'} md-3`}>
-                <span class="i-badge" dataset={{ hue: 'accent' }} attrs={hidden}>
+                <span class="i-badge" attrs={hidden}>
                   <span class={`i i-${feature.icon}`}></span>
                 </span>
                 <div class="stack stack--sm">
