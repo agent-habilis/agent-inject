@@ -404,8 +404,12 @@ type Route =
   | { kind: 'bad'; title: string; error: string }
   | { kind: 'session'; ticket: string; invited: boolean }
 
-/** The session the address names, or a new one, its code put in the address. */
-async function openRoute(): Promise<Route> {
+/**
+ * The session the address names, or a new one, its code put in the address. A
+ * code takes a moment to make: once `isCurrent` says no, the address is that of
+ * another session, and stays.
+ */
+async function openRoute(invite: () => Promise<string>, isCurrent: () => boolean): Promise<Route> {
   // Start the wasm fetch and compile now: it is the largest download on the
   // connect path, and the promise memo makes the later real call free.
   loadWasm().catch(() => {})
@@ -422,8 +426,8 @@ async function openRoute(): Promise<Route> {
   if (session?.kind === 'ticket') return { kind: 'session', ticket: session.ticket, invited: false }
   if (session?.kind === 'code') return { kind: 'session', ticket: session.code, invited: true }
   try {
-    const code = await createInvite()
-    history.replaceState(null, '', codeUrl(code, location))
+    const code = await invite()
+    if (isCurrent()) history.replaceState(null, '', codeUrl(code, location))
     return { kind: 'session', ticket: code, invited: true }
   } catch (error) {
     return { kind: 'bad', title: 'Could not start', error: message(error) }
@@ -435,7 +439,8 @@ async function openRoute(): Promise<Route> {
  * the same for every session; in the browser, the address names the
  * session, and it takes over.
  */
-export const InjectPage = component(function* InjectPage() {
+export const InjectPage = component<{ invite?: () => Promise<string> }>(function* InjectPage(props) {
+  const invite = props.invite ?? createInvite
   const route = signal<Route>({ kind: 'starting' })
   const screen = () => {
     const now = route.value
@@ -465,9 +470,10 @@ export const InjectPage = component(function* InjectPage() {
   let opens = 0
   const open = async () => {
     const turn = ++opens
-    const opened = await openRoute()
-    // A newer address may have opened in the meantime.
-    if (!this.aborted.aborted && turn === opens) route.value = opened
+    // A newer address may open in the meantime.
+    const isCurrent = () => !this.aborted.aborted && turn === opens
+    const opened = await openRoute(invite, isCurrent)
+    if (isCurrent()) route.value = opened
   }
   // Another link in the same tab changes only the hash, and loads no page.
   // replaceState does not fire this.

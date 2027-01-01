@@ -440,6 +440,43 @@ test('a code opens the session that started here, with its prompt', async () => 
   expect(location.pathname + location.hash).toBe('/app/inject#3xYz')
 })
 
+test('a code that comes after the page moved to another session leaves its address alone', async () => {
+  happyDOM.setURL('http://localhost/app/inject')
+  const codes: ((code: string) => void)[] = []
+  root = render(InjectPage({ invite: () => new Promise((resolve) => codes.push(resolve)) }), host)
+  await settle()
+  expect(codes.length).toBe(1)
+  happyDOM.setURL('http://localhost/app/inject#ticket=4abc')
+  window.dispatchEvent(new Event('hashchange'))
+  await settle()
+  codes[0]?.('3xYz')
+  await settle()
+  expect(location.pathname + location.hash).toBe('/app/inject#ticket=4abc')
+  expect(host.querySelector('[data-testid="inject-page"]')).not.toBeNull()
+  expect(host.querySelector('[data-testid="agent-prompt"]')).toBeNull()
+})
+
+test('a code that comes after the page is gone leaves the address alone', async () => {
+  happyDOM.setURL('http://localhost/app/inject')
+  let answer: (code: string) => void = () => {}
+  root = render(InjectPage({ invite: () => new Promise((resolve) => (answer = resolve)) }), host)
+  await settle()
+  root.unmount()
+  root = null
+  answer('3xYz')
+  await settle()
+  expect(location.pathname + location.hash).toBe('/app/inject')
+})
+
+test('a new session puts its code into the address', async () => {
+  happyDOM.setURL('http://localhost/app/inject?transport=relay')
+  root = render(InjectPage({ invite: () => Promise.resolve('3xYz') }), host)
+  await settle()
+  await settle()
+  expect(location.pathname + location.search + location.hash).toBe('/app/inject?transport=relay#3xYz')
+  expect(text('agent-prompt-text')).toContain('start_inject with the code 3xYz')
+})
+
 test('another link in the same tab opens its session, though only the hash changes', async () => {
   await open('/app/inject#3xYz')
   expect(host.querySelector('[data-testid="agent-prompt"]')).not.toBeNull()
