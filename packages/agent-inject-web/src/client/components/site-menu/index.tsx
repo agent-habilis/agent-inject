@@ -1,8 +1,8 @@
 /**
- * The menu of the bar on a narrow screen of the docs, as on agent-gossip.com:
- * the pages of the site, and under a line the pages of the docs. A `<details>`,
- * so it opens with no script; the script closes it on Escape and on a press
- * outside.
+ * The menu of the bar on a narrow screen of the docs, as on the other sites of
+ * agent-habilis: 1 list, with the pages of the docs indented under Docs. Only
+ * the open page is marked, and not Docs over it. A `<details>`, so it opens with
+ * no script; the script closes it on Escape and on a press outside.
  */
 import { component } from 'visage-dom'
 
@@ -11,8 +11,8 @@ import { APP_BASE } from '../../utils/ticket/index.ts'
 export type DocLink = { href: string; title: string }
 
 export const SiteMenu = component<{ pages: DocLink[]; open: string }>(function* SiteMenu(props) {
-  const link = (href: string, title: string, current?: 'page' | 'true') => (
-    <a class="pill" href={href} attrs={current ? { 'aria-current': current } : {}}>
+  const link = (href: string, title: string, open = false) => (
+    <a class="pill" href={href} attrs={open ? { 'aria-current': 'page' } : {}}>
       {title}
     </a>
   )
@@ -23,11 +23,11 @@ export const SiteMenu = component<{ pages: DocLink[]; open: string }>(function* 
       </summary>
       <div class="site-menu-panel glass">
         {link('/', 'Home')}
-        {link('/docs', 'Docs', 'true')}
+        {link('/docs', 'Docs')}
+        <div class="site-menu-sub" role="group" attrs={{ 'aria-label': 'Docs' }}>
+          {props.pages.map(({ href, title }) => link(href, title, href === props.open))}
+        </div>
         {link(`${APP_BASE}/inject`, 'App')}
-        <hr class="rule" />
-        <span class="eyebrow">Docs</span>
-        {props.pages.map(({ href, title }) => link(href, title, href === props.open ? 'page' : undefined))}
       </div>
     </details>
   )

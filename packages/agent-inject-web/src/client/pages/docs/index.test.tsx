@@ -28,3 +28,18 @@ test('only a page with sections has a list of them', () => {
     { list: 0, title: false },
   ])
 })
+
+test('the menu is 1 list: the docs under Docs, and only the open page is marked', () => {
+  root = render(DocsPage({ pages: PAGES, at: 0 }), document.body)
+  flushSync()
+  const panel = document.querySelector('.site-menu-panel')!
+  const rows = [...panel.querySelectorAll('a')].map((row) => [row.textContent, row.getAttribute('href'), row.getAttribute('aria-current')])
+  expect(rows).toEqual([
+    ['Home', '/', null],
+    ['Docs', '/docs', null],
+    ['/docs', '/docs', 'page'],
+    ['/docs/links', '/docs/links', null],
+    ['App', '/app/inject', null],
+  ])
+  expect(panel.querySelectorAll('[role="group"][aria-label="Docs"] a').length).toBe(PAGES.length)
+})
