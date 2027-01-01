@@ -175,6 +175,8 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
   /** When the dials end, and the wait or the dial of now, to cut it short. */
   let deadline = Infinity
   let step: { since: number; cut: AbortController } | null = null
+  /** Ends the wait of a parked turn, see {@link parked}. `null`: none is parked. */
+  let wake: (() => void) | null = null
 
   /** One dial, with its limit. One that answers after its end is closed. */
   async function dialOnce(cut: AbortController, ms: number): Promise<Connection> {
@@ -207,6 +209,18 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
     }
   }
 
+  /**
+   * No dial is left, and nobody sees the page: a phone in a pocket, whose
+   * network sleeps. Waits with no time limit, for {@link again} or the turn's end.
+   */
+  async function parked(signal: AbortSignal): Promise<void> {
+    await new Promise<void>((resolve) => {
+      wake = resolve
+      signal.addEventListener('abort', () => resolve(), { once: true })
+    })
+    wake = null
+  }
+
   async function run(): Promise<void> {
     turn?.abort()
     turn = new AbortController()
@@ -230,11 +244,11 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
         failures += 1
         const delay = reconnectDelayMs(failures - 1)
         if (Date.now() + delay >= deadline || (!held && failures >= MAX_FAILED_DIALS)) {
-          // A phone in a pocket: nobody sees the page, and its network sleeps.
-          if (document.hidden) await inStep(signal, (cut) => sleep(2 ** 31 - 1, cut.signal))
-          if (signal.aborted) return
-          if (deadline !== until) {
+          if (document.hidden) {
+            await parked(signal)
+            if (signal.aborted) return
             failures = 0
+            if (met) deadline = Date.now() + limits.giveUpMs
             continue
           }
           fail(`Your agent does not answer. ${MAYBE}`, message(error))
@@ -296,9 +310,13 @@ export const InjectSession = component<InjectSessionProps>(function* InjectSessi
 
   /**
    * The page is seen again, or the network is back: what was dialled before may
-   * be dead, so the time starts again, with a new dial.
+   * be dead, so the time starts again, with a new dial. Either one ends a park.
    */
-  function again(): void {
+  function again(event: Event): void {
+    if (wake) {
+      if (event.type === 'online' || !document.hidden) wake()
+      return
+    }
     if (document.hidden || deadline === Infinity || !step) return
     deadline = Date.now() + limits.giveUpMs
     if (Date.now() - step.since >= Math.min(FRESH_MS, limits.dialMs / 2)) step.cut.abort()

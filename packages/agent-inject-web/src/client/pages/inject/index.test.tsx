@@ -604,16 +604,99 @@ test('Done to an agent that is gone fails, and stays so when the connection ends
   expect(box().badge).toBe('Finished')
 })
 
+/** Hide or show the page, as a phone that is locked or opened again. */
+function seen(hidden: boolean): void {
+  Object.defineProperty(document, 'hidden', { value: hidden, configurable: true })
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+
+/** A page that parks at its first failed dial: every wait before a next one is over its time. */
+const PARKS_AT_ONCE = { dialMs: 60_000, giveUpMs: 400 }
+
+/** A session whose agent goes while the page is hidden, up to where no dial is left. */
+async function parkedSession() {
+  const { dials, connect } = agent()
+  root = render(InjectSession({ ticket: '3xYz', connect, limits: PARKS_AT_ONCE }), host)
+  const first = counted()
+  dials[0]?.answer(first)
+  await settle()
+  seen(true)
+  first.drop('timed out')
+  await settle()
+  expect(dials.length).toBe(2)
+  dials[1]?.refuse(new Error('gone'))
+  await settle()
+  return dials
+}
+
+test('a parked page that is seen at once dials at once', async () => {
+  try {
+    const dials = await parkedSession()
+    // Much sooner than the 5 s in which a dial is fresh.
+    await Bun.sleep(20)
+    expect(dials.length).toBe(2)
+    seen(false)
+    await settle()
+    expect(dials.length).toBe(3)
+    dials[2]?.answer(counted())
+    await settle()
+    expect(box().badge).toBe('Connected')
+  } finally {
+    Reflect.deleteProperty(document, 'hidden')
+  }
+})
+
+test('a parked page stays parked while it is hidden, and dials when the network is back', async () => {
+  try {
+    const dials = await parkedSession()
+    seen(true)
+    await Bun.sleep(600)
+    expect(dials.length).toBe(2)
+    expect(box().badge).toBe('Reconnecting')
+    window.dispatchEvent(new Event('online'))
+    await settle()
+    expect(dials.length).toBe(3)
+    // No answer: parked again, and seen it still wakes.
+    dials[2]?.refuse(new Error('gone'))
+    await Bun.sleep(20)
+    expect(dials.length).toBe(3)
+    seen(false)
+    await settle()
+    expect(dials.length).toBe(4)
+  } finally {
+    Reflect.deleteProperty(document, 'hidden')
+  }
+})
+
+test('a session that starts here, parked before its first agent, dials when it is seen', async () => {
+  using delay = spyOn(client, 'reconnectDelayMs').mockReturnValue(1)
+  const { dials, connect } = agent()
+  try {
+    seen(true)
+    root = render(InjectSession({ ticket: '3xYz', invited: true, connect }), host)
+    for (let at = 0; at < 4; at += 1) {
+      dials[at]?.refuse(new Error('no relay'))
+      await Bun.sleep(10)
+    }
+    expect(delay).toHaveBeenCalledTimes(4)
+    expect(dials.length).toBe(4)
+    seen(false)
+    await settle()
+    expect(dials.length).toBe(5)
+    dials[4]?.answer(counted())
+    await settle()
+    expect(box().badge).toBe('Connected')
+  } finally {
+    Reflect.deleteProperty(document, 'hidden')
+  }
+})
+
 test('a page that nobody sees does not give up: it tries again once it is seen', async () => {
   const { dials, connect } = agent()
   root = render(InjectSession({ ticket: '3xYz', connect, limits: LIMITS }), host)
   const first = counted()
   dials[0]?.answer(first)
   await settle()
-  const seen = (hidden: boolean) => {
-    Object.defineProperty(document, 'hidden', { value: hidden, configurable: true })
-    document.dispatchEvent(new Event('visibilitychange'))
-  }
   try {
     seen(true)
     first.drop('timed out')
