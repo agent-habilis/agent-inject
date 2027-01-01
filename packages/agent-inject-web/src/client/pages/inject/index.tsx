@@ -28,6 +28,7 @@ import {
   parseOverrides,
   reconnectDelayMs,
 } from '../../utils/client/index.ts'
+import { arrivalSteps } from '../../utils/arrival/index.ts'
 import { codeUrl, looksLikeTicket, sessionOf, ticketUrl } from '../../utils/ticket/index.ts'
 import { type Item, UploadQueue, isIdle } from '../../utils/upload-queue/index.ts'
 
@@ -487,13 +488,15 @@ async function animated(element: HTMLElement, mark: 'leave' | 'arrive'): Promise
   delete element.dataset[mark]
 }
 
-/** The boxes of the page, in the order one reads them. */
+/** The boxes of the page. */
 const BOXES = '#main > :not(.visually-hidden, .bento), #main > .bento > *'
 
-/** The boxes that are there now come one after the other. All of them can be used at once. */
+/** The boxes that are there now come one after the other, in a mixed order. All of them can be used at once. */
 function arrive(): void {
-  for (const [at, box] of document.querySelectorAll<HTMLElement>(BOXES).entries()) {
-    box.style.setProperty('--arrive-at', String(at))
+  const boxes = document.querySelectorAll<HTMLElement>(BOXES)
+  const steps = arrivalSteps(boxes.length, Math.random)
+  for (const [at, box] of boxes.entries()) {
+    box.style.setProperty('--arrive-at', String(steps[at]))
     void animated(box, 'arrive').then(() => box.style.removeProperty('--arrive-at'))
   }
 }

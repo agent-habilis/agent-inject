@@ -652,7 +652,8 @@ function arriving(): (string | undefined)[] {
   return marked.sort((a, b) => at(a) - at(b)).map((box) => (box.querySelector('h2') ?? box).textContent?.trim())
 }
 
-test('the spinner goes first, then the boxes come in the order one reads them, and keep no mark', async () => {
+test('the spinner goes first, then the boxes come in the order of the random numbers, and keep no mark', async () => {
+  using _random = spyOn(Math, 'random').mockReturnValue(0)
   using _ = spyOn(client, 'connect').mockReturnValue(new Promise(() => {}))
   using moves = animations()
   using page = await start('/app/inject#ticket=3xYz')
@@ -662,7 +663,10 @@ test('the spinner goes first, then the boxes come in the order one reads them, a
 
   await moves.end()
   expect(spinner()).toBeNull()
-  expect(arriving()).toEqual(['Connection', 'Files', 'Camera', 'Uploads', 'Done'])
+  expect(arriving()).toEqual(['Done', 'Connection', 'Files', 'Camera', 'Uploads'])
+  // On the page, and for a screen reader, they stay as one reads them.
+  const read = [...host.querySelectorAll('#main h2, [data-testid="done"]')].map((box) => box.textContent?.trim())
+  expect(read).toEqual(['Connection', 'Files', 'Camera', 'Uploads', 'Done'])
   // They can be used while they come.
   pick(['a.jpg'])
   await settle()

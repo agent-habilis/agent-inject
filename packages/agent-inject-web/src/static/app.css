@@ -11,15 +11,15 @@ main:has(> .app-loading) { align-content: center; }
 .app-loading { grid-column: 1 / -1; justify-content: center; }
 
 /* The page opens: the spinner fades out, then the boxes come, each a little
-   after the one before, in the order one reads them. The page marks the spinner
-   and the boxes that are there then (pages/inject), so a box that comes later
-   does not move. Each has its place from the first frame: only its opacity and a
+   after the one before, in a new random order each time (utils/arrival). The page
+   marks the spinner and the boxes that are there then (pages/inject), so a box
+   that comes later does not move. Each has its place from the first frame: only its opacity and a
    small shift change, and nothing of them stays. The values are tokens, as the
    design system may take them. With Reduce Motion visage stops all of it. */
 :root {
   --leave-time: 100ms;
   --arrive-time: 300ms;
-  --arrive-step: 60ms; /* from a box to the next one */
+  --arrive-step: 90ms; /* from a box to the next one, give or take 30ms */
   --arrive-shift: 8px;
   --arrive-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
