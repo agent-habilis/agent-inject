@@ -41,10 +41,9 @@ function blocks(html: string): Block[] {
 }
 
 /**
- * The kinds of notice, `> [!NOTE]` in the Markdown, and their names, for a
- * screen reader. Note: good to know. Warning: the reader can give something
- * away, lose something, or be surprised. Danger: something is deleted, or cannot
- * be undone.
+ * The kinds of notice, `> [!NOTE]` in the Markdown, and their titles. Note: good
+ * to know. Warning: the reader can give something away, lose something, or be
+ * surprised. Danger: something is deleted, or cannot be undone.
  */
 const NOTICES = new Map([
   ['note', 'Note'],
@@ -74,7 +73,7 @@ export function parseDoc(source: string, href: string): DocPage {
       const kind = mark.toLowerCase()
       const name = NOTICES.get(kind)
       if (!name) throw new Error(`${href}: no notice is of the kind ${mark}`)
-      return `<div class="callout callout--${kind}" role="note"><p class="visually-hidden">${name}</p><p>${inner}</div>`
+      return `<div class="callout callout--${kind}" role="note"><p class="callout-title">${name}</p><p>${inner}</div>`
     })
 
   const content = html.split(/<!-- steps -->([\s\S]*?)<!-- \/steps -->/).flatMap((part, at): Block[] =>

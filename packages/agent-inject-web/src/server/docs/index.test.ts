@@ -28,11 +28,11 @@ describe('parseDoc', () => {
     ['NOTE', 'note', 'Note'],
     ['WARNING', 'warning', 'Warning'],
     ['DANGER', 'danger', 'Danger'],
-  ])('a notice of the kind %s has its class, and its name for a screen reader', (mark, kind, title) => {
+  ])('a notice of the kind %s has its class and its title', (mark, kind, title) => {
     expect(doc(`> [!${mark}]\n> Words.`).content).toEqual([
       {
         kind: 'html',
-        html: `<div class="callout callout--${kind}" role="note"><p class="visually-hidden">${title}</p><p>Words.</p>\n</div>`,
+        html: `<div class="callout callout--${kind}" role="note"><p class="callout-title">${title}</p><p>Words.</p>\n</div>`,
       },
     ])
   })
