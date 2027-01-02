@@ -2,8 +2,9 @@
  * The files of the session, as visage's list in a card: one row per file, its
  * kind, its name, its size and where it is. An upload shows its progress, a
  * saved file a check, and a failed one why, with Retry.
- * With no file yet, visage's empty state.
- * The card is always 5 rows high: a longer list scrolls inside it.
+ * With no file yet, visage's empty state, as agent-tunnel's lists. It stays,
+ * unseen, in the same cell as the rows, so the first file does not shrink the
+ * card. A longer list grows it, up to 5 rows, and then scrolls inside.
  */
 import { component } from 'visage-dom'
 
@@ -80,26 +81,27 @@ export const UploadList = component<{ items: readonly Item[]; onRetry: (id: numb
     const items = props.items
     return (
       <section class="card span-12 upload-card" data-testid="upload-list" attrs={{ 'aria-labelledby': 'h-files' }}>
-        <div class="card-head">
+        <div class="stack">
           <h2 class="h3" id="h-files">
-            Files
+            Uploads
           </h2>
-        </div>
-        {items.length === 0 ? (
-          <div class="empty">
-            <span class="i-badge" attrs={hidden}>
-              <span class="i i-send"></span>
-            </span>
-            <h3 class="h3">Nothing sent yet</h3>
-            <p>Each file you add goes at once, and shows here.</p>
+          <div class="list-frame">
+            <div class="empty" dataset={{ ghost: String(items.length > 0) }} attrs={items.length > 0 ? hidden : {}}>
+              <span class="i-badge" attrs={hidden}>
+                <span class="i i-file"></span>
+              </span>
+              <h3 class="h3">Nothing sent yet</h3>
+              <p>Each file you add goes at once, and shows here.</p>
+            </div>
+            {items.length > 0 && (
+              <ul class="list">
+                {items.map((item) => (
+                  <Row key={item.id} item={item} onRetry={props.onRetry} />
+                ))}
+              </ul>
+            )}
           </div>
-        ) : (
-          <ul class="list">
-            {items.map((item) => (
-              <Row key={item.id} item={item} onRetry={props.onRetry} />
-            ))}
-          </ul>
-        )}
+        </div>
       </section>
     )
   }

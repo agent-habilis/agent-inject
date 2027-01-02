@@ -1,24 +1,45 @@
 /**
- * The site bar: visage's glass capsule at the top, as agent-tunnel's. The
- * brand on the left, GitHub on the right, and between them `children`: the
- * landing page's section links.
+ * The site bar: visage's glass capsule, with the brand and the 3 parts of
+ * the site. They fit beside the brand on a phone; the docs, which have pages of
+ * their own, give a `menu` that takes their place there (docs.css).
  */
-import { component, type Child } from 'visage-dom'
+import { type Child, component } from 'visage-dom'
 
-export const SiteBar = component<{ children?: Child | Child[] }>(function* SiteBar(props) {
+import { APP_BASE } from '../../utils/ticket/index.ts'
+import { mascotMark } from '../mascot/index.ts'
+
+export const SiteBar = component<{ page: 'home' | 'docs' | 'app'; docsHref?: string; menu?: Child }>(function* SiteBar(props) {
+  /**
+   * A link to a page. The open one has no address: the App page keeps its
+   * session in its own, and a link to a plain one would end that session.
+   */
+  const pill = (name: string, href: string, open: boolean) =>
+    open ? (
+      <a class="pill" attrs={{ 'aria-current': 'page' }}>
+        {name}
+      </a>
+    ) : (
+      <a class="pill" href={href}>
+        {name}
+      </a>
+    )
   yield () => (
     <header class="sitebar">
       <nav class="sitebar-box" attrs={{ 'aria-label': 'Main' }}>
         <a class="sitebar-name" href="/" data-testid="inject-brand">
-          <span class="i-badge brand-badge" attrs={{ 'aria-hidden': 'true' }}>
-            <span class="i i-syringe"></span>
-          </span>
+          {mascotMark()}
           agent-inject
         </a>
-        {props.children}
-        <a class="btn" href="https://github.com/agent-habilis/agent-inject">
-          GitHub
-        </a>
+        {pill('Home', '/', props.page === 'home')}
+        {props.docsHref && props.docsHref !== '/docs' ? (
+          <a class="pill" href="/docs" attrs={{ 'aria-current': 'true' }}>
+            Docs
+          </a>
+        ) : (
+          pill('Docs', '/docs', props.page === 'docs')
+        )}
+        {pill('App', `${APP_BASE}/inject`, props.page === 'app')}
+        {props.menu ?? null}
       </nav>
     </header>
   )

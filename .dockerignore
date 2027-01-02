@@ -29,6 +29,7 @@ packages/agent-inject-wasm/src/glue
 .gitignore
 
 # Not part of the web app.
+assets
 docs
 deploy
 .claude

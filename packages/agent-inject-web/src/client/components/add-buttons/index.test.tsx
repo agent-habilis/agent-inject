@@ -61,5 +61,6 @@ test('Camera hands off to the camera sheet', () => {
 test('Add files and Camera share the one button style', () => {
   mount()
   expect(button('add-file').className).toBe(button('camera').className)
-  expect(button('add-file').classList.contains('btn--primary')).toBe(true)
+  // Done is the 1 main button of the page.
+  expect(button('add-file').classList.contains('btn--primary')).toBe(false)
 })

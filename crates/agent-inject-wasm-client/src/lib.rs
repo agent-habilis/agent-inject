@@ -73,14 +73,19 @@ impl InjectClient {
     /// and `relay` switch a path off, and `relay_urls` names the relays to
     /// home on instead of the ticket's ladder.
     ///
+    /// `cancel` ends the dial once it settles, and closes what it opened: a
+    /// dial to a receiver that is gone takes a minute, and to an invite's it
+    /// has no end.
+    ///
     /// # Errors
     /// The ticket or a relay URL does not parse, both paths are switched off,
-    /// or no allowed path connects.
+    /// no allowed path connects, or `cancel` settled first.
     pub async fn connect(
         ticket: String,
         webrtc: Option<bool>,
         relay: Option<bool>,
         relay_urls: Option<Vec<String>>,
+        cancel: Option<js_sys::Promise>,
     ) -> Result<InjectClient, JsValue> {
         console_error_panic_hook::set_once();
         let (ticket, invited) = match InjectInvite::decode(&ticket) {
@@ -93,7 +98,7 @@ impl InjectClient {
         let paths = Paths::narrow(webrtc.unwrap_or(true), relay.unwrap_or(true))
             .map_err(|error| JsValue::from_str(&error.to_string()))?;
         let home = signal_relay_mode(&ticket.lookups.relay, &relay_urls.unwrap_or_default())?;
-        connect_any(ticket, invited, paths, home).await
+        connect_any(ticket, invited, paths, home, cancel).await
     }
 
     /// `webrtc` or `relay`: the path the upload connection rides.
@@ -193,6 +198,7 @@ async fn connect_any(
     invited: bool,
     paths: Paths,
     home: RelayMode,
+    cancel: Option<js_sys::Promise>,
 ) -> Result<InjectClient, JsValue> {
     ensure_reachable_addr(&ticket.addr)?;
 
@@ -220,39 +226,16 @@ async fn connect_any(
     };
     let (signal_endpoint, endpoint) = futures::future::try_join(signal_bind, upload_bind).await?;
 
-    if invited && let Err(error) = wait_for_receiver(&signal_endpoint, &ticket.addr).await {
-        endpoint.close().await;
-        signal_endpoint.close().await;
-        return Err(error);
-    }
-
-    let webrtc = if !paths.webrtc() {
-        Err(JsValue::from_str("WebRTC is switched off"))
-    } else {
-        dial_webrtc(&signal_endpoint, &endpoint, &hub, &ticket, local).await
-    };
-    let (connection, session, data_path) = match webrtc {
-        Ok((connection, session)) => (connection, Some(session), "webrtc"),
-        Err(webrtc_error) if paths.relay() => {
-            web_sys::console::warn_1(&JsValue::from_str(&format!(
-                "[agent-inject] WebRTC failed, using the relay: {}",
-                describe(&webrtc_error)
-            )));
-            match signal_endpoint
-                .connect(ticket.addr.clone(), UPLOAD_ALPN)
-                .await
-            {
-                Ok(connection) => (connection, None, "relay"),
-                Err(error) => {
-                    endpoint.close().await;
-                    signal_endpoint.close().await;
-                    return Err(JsValue::from_str(&format!(
-                        "WebRTC failed ({}), and the relay failed too ({error})",
-                        describe(&webrtc_error)
-                    )));
-                }
-            }
+    let dialled = {
+        use futures::future::{Either, select};
+        let dial = dial_any(&signal_endpoint, &endpoint, &hub, &ticket, invited, paths);
+        match select(std::pin::pin!(dial), std::pin::pin!(settled(cancel))).await {
+            Either::Left((dialled, _)) => dialled,
+            Either::Right(((), _)) => Err(JsValue::from_str("the dial was cancelled")),
         }
+    };
+    let (connection, session, data_path) = match dialled {
+        Ok(dialled) => dialled,
         Err(error) => {
             endpoint.close().await;
             signal_endpoint.close().await;
@@ -268,6 +251,56 @@ async fn connect_any(
         _hub: hub,
         _session: session,
     })
+}
+
+/// When `promise` settles, either way; never with none.
+async fn settled(promise: Option<js_sys::Promise>) {
+    match promise {
+        Some(promise) => {
+            let _ = JsFuture::from(promise).await;
+        }
+        None => futures::future::pending().await,
+    }
+}
+
+/// The first path that works, and its label. The caller closes the endpoints
+/// when there is none.
+async fn dial_any(
+    signal_endpoint: &Endpoint,
+    endpoint: &Endpoint,
+    hub: &BrowserHubTransport,
+    ticket: &InjectTicket,
+    invited: bool,
+    paths: Paths,
+) -> Result<(Connection, Option<BrowserSession>, &'static str), JsValue> {
+    if invited {
+        wait_for_receiver(signal_endpoint, &ticket.addr).await?;
+    }
+    let webrtc = if !paths.webrtc() {
+        Err(JsValue::from_str("WebRTC is switched off"))
+    } else {
+        dial_webrtc(signal_endpoint, endpoint, hub, ticket, endpoint.id()).await
+    };
+    match webrtc {
+        Ok((connection, session)) => Ok((connection, Some(session), "webrtc")),
+        Err(webrtc_error) if paths.relay() => {
+            web_sys::console::warn_1(&JsValue::from_str(&format!(
+                "[agent-inject] WebRTC failed, using the relay: {}",
+                describe(&webrtc_error)
+            )));
+            signal_endpoint
+                .connect(ticket.addr.clone(), UPLOAD_ALPN)
+                .await
+                .map(|connection| (connection, None, "relay"))
+                .map_err(|error| {
+                    JsValue::from_str(&format!(
+                        "WebRTC failed ({}), and the relay failed too ({error})",
+                        describe(&webrtc_error)
+                    ))
+                })
+        }
+        Err(error) => Err(error),
+    }
 }
 
 /// Knock until the receiver answers. It starts when the user's agent does, so

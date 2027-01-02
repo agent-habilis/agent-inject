@@ -1,9 +1,11 @@
 <!doctype html>
 <!-- A public page is read, not operated: it takes the larger of the two HIG scales on every device, as agent-tunnel's home page does. -->
-<html lang="en" data-scale="ios">
+<html lang="en" data-scale="ios" style="color-scheme: dark; background: #000">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Dark before the style sheets are there, with the style of <html>: no white page between 2 pages. -->
+    <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#000000" />
     <title>agent-inject — Photos and files from your phone to your agent.</title>
     <meta
@@ -17,10 +19,16 @@
       content="Send photos and files from a phone to your AI agent, peer to peer. No app to install, no account to create."
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Not in site.css: see there. -->
+    <style>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition { navigation: auto; }
+      }
+    </style>
     <link rel="stylesheet" href="/visage.css" />
     <link rel="stylesheet" href="/site.css" />
   </head>
-  <body>
+  <body data-titles="rounded">
     <!-- The build renders the page's components into this (src/server/render-pages.tsx, scripts/build.ts). -->
     <a class="skip-link btn btn--primary" href="#main">Skip to content</a>
     <div class="site" id="site-root">{{APP}}</div>

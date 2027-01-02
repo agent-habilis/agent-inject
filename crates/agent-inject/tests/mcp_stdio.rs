@@ -103,7 +103,7 @@ impl Client {
 
 fn ticket(started: &Value) -> InjectTicket {
     let link = started["link"].as_str().unwrap();
-    InjectTicket::decode(link.rsplit('/').next().unwrap()).unwrap()
+    InjectTicket::decode(link.split_once("#ticket=").unwrap().1).unwrap()
 }
 
 #[tokio::test]

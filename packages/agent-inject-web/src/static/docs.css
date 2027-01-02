@@ -1,0 +1,378 @@
+/* The docs, on visage and site.css: the look of agent-gossip.com's docs. A
+   short line, and no colour: the page you are on has a ground and a bold name. */
+
+.docs {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr) 11rem;
+  align-items: start;
+  gap: var(--space-6);
+  flex: 1 0 auto;
+}
+.article {
+  min-width: 0;
+  width: 100%;
+  max-width: 72ch;
+  justify-self: center;
+  outline: none;
+  font-size: var(--type-body);
+  line-height: var(--type-body-loose);
+  overflow-wrap: break-word;
+  /* Text to read and to quote: site.css turns the selection off. */
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* ---- the 2 side lists stay in view while the article scrolls ---- */
+.sidebar,
+.toc {
+  position: sticky;
+  top: var(--under-bar);
+  max-height: calc(100dvh - var(--under-bar) - var(--gap));
+  overflow-y: auto;
+}
+/* The pages at the left: a plain list with no box, and only the open page has a
+   ground. The sections at the right: a list on a line, with no gaps to break it. */
+.sidebar ul,
+.toc ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sidebar ul {
+  gap: 2px;
+}
+/* A long name wraps: the pill grows, and its corners stay those of 1 line. */
+.sidebar .pill {
+  display: flex;
+  width: 100%;
+  height: auto;
+  min-height: var(--nav-row);
+  padding-block: var(--space-2);
+  border-radius: calc(var(--nav-row) / 2);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sidebar .pill[aria-current='page'] {
+  background: var(--bg2);
+}
+@media (forced-colors: active) {
+  .sidebar .pill[aria-current='page'] {
+    border: 2px solid Highlight;
+  }
+}
+.toc {
+  display: grid;
+  gap: var(--space-3);
+  font-size: var(--type-footnote);
+  line-height: var(--type-footnote-line);
+}
+.toc a {
+  display: block;
+  padding: 5px var(--space-3);
+  border-left: 2px solid var(--separator);
+  color: var(--text-quiet);
+  text-decoration: none;
+}
+.toc a:hover {
+  border-color: var(--accent);
+  color: var(--text-strong);
+}
+/* Inside its own scroller, which would cut an outline off. */
+:is(.sidebar, .toc) a:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ---- article ---- */
+.prose-part {
+  display: contents;
+}
+.article :is(h1, h2, h3) {
+  font-family: var(--font-display);
+  font-weight: var(--weight-large);
+  color: var(--text-strong);
+  text-wrap: balance;
+}
+.article h1 {
+  margin-bottom: var(--space-5);
+  font-size: var(--type-large-title);
+  line-height: var(--type-large-title-line);
+}
+.article h2 {
+  margin: var(--space-7) 0 var(--space-4);
+  font-size: var(--type-title-1);
+  line-height: var(--type-title-1-line);
+}
+.article h3 {
+  margin: var(--space-6) 0 var(--space-3);
+  font-size: var(--type-title-2);
+  line-height: var(--type-title-2-line);
+}
+.article :is(p, ul, table, .code-block, .callout, .connected-steps) {
+  margin-bottom: var(--space-4);
+}
+.article ul {
+  padding-left: 1.4em;
+  list-style: disc;
+}
+.article li + li {
+  margin-top: var(--space-2);
+}
+.article li::marker {
+  color: var(--gray);
+}
+.article strong {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+/* ---- code ---- */
+.article code {
+  font-family: var(--font-mono);
+  font-size: 1em;
+}
+.article :not(pre) > code {
+  padding: 0.12em 0.4em;
+  border-radius: var(--radius-xs);
+  background: var(--bg3);
+  color: var(--text-strong);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* In a link it is blue too, on a darker ground: 4.5:1 and more. */
+.article a:not(.btn) code {
+  background: var(--bg2);
+  color: inherit;
+}
+.code-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  border-radius: var(--radius-md);
+  background: var(--bg2);
+}
+.code-block pre {
+  margin: 0;
+  /* The first line is beside the middle of the copy button. */
+  padding: calc(var(--space-2) + (var(--control) - 1lh) / 2) var(--space-3) calc(var(--space-2) + (var(--control) - 1lh) / 2) var(--space-5);
+  border-radius: inherit;
+  font-size: var(--type-subhead);
+  line-height: var(--type-subhead-line);
+  /* It wraps: the end of a command is the part that matters. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code-block .icon-btn {
+  margin: var(--space-2) var(--space-2) var(--space-2) 0;
+  background: var(--bg3);
+}
+
+/* ---- tables: a wide one scrolls by itself, and the page does not ---- */
+.article table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  border-radius: var(--radius-md);
+  background: var(--bg2);
+  line-height: var(--type-body-line);
+}
+.article :is(th, td) {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  vertical-align: top;
+}
+.article th {
+  font-size: var(--type-footnote);
+  line-height: var(--type-footnote-line);
+  color: var(--text-quiet);
+}
+.article tbody td {
+  border-top: 0.5px solid var(--separator);
+}
+
+/* ---- a notice: its symbol and title in the colour of its kind, on a tint of it, and white words under both ---- */
+.callout {
+  --notice: rgb(92 184 255);
+  --notice-icon: url("/icons/info.svg");
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  column-gap: 10px;
+  padding: 18px 20px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--notice) 15%, black);
+  color: var(--label);
+}
+.callout--warning {
+  --notice: rgb(255 214 0);
+  --notice-icon: url("/icons/triangle-alert.svg");
+}
+.callout--danger {
+  --notice: rgb(255 105 107);
+  --notice-icon: url("/icons/octagon-alert.svg");
+}
+.callout::before {
+  content: '';
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  /* As under the title, so that both have 1 middle. */
+  margin-bottom: 8px;
+  background: var(--notice);
+  -webkit-mask: var(--notice-icon) center / contain no-repeat;
+  mask: var(--notice-icon) center / contain no-repeat;
+}
+.callout > :not(.callout-title) {
+  grid-column: 1 / -1;
+}
+.article .callout-title {
+  margin-bottom: 8px;
+  color: var(--notice);
+  font-family: var(--font-display);
+  font-size: var(--type-headline);
+  line-height: var(--type-headline-line);
+  font-weight: var(--weight-headline);
+}
+@media (max-width: 430px) {
+  .callout {
+    padding: 16px;
+  }
+}
+@media (forced-colors: active) {
+  .callout {
+    border: 1px solid CanvasText;
+  }
+  .callout::before {
+    background: CanvasText;
+  }
+}
+.article .callout > :last-child {
+  margin-bottom: 0;
+}
+/* The blue of a link does not stand out on the tints. */
+.article .callout a:not(.btn) {
+  color: var(--label);
+  text-decoration-color: currentColor;
+}
+.article .callout code {
+  background: var(--bg);
+}
+
+/* ---- the connected steps of site.css, with an article in each ---- */
+.article .connected-steps > li {
+  display: block;
+  margin: 0;
+}
+.article .connected-steps h3 {
+  margin-top: 0;
+  font-size: var(--type-headline);
+  line-height: var(--type-headline-line);
+  font-weight: var(--weight-headline);
+}
+.article .connected-steps > li > :last-child,
+.article .connected-steps > li > .prose-part:last-child > :last-child {
+  margin-bottom: 0;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-7);
+}
+
+@media (max-width: 1100px) {
+  .docs {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+  .toc {
+    display: none;
+  }
+}
+
+/* ---- the menu, which takes the place of the side list and of the links in the bar ---- */
+.site-menu {
+  display: none;
+  position: relative;
+}
+.site-menu > summary {
+  list-style: none;
+}
+.site-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.site-menu-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + var(--space-3));
+  right: 0;
+  display: grid;
+  gap: 2px;
+  width: 16rem;
+  max-height: calc(100dvh - var(--under-bar) - var(--gap));
+  overflow-y: auto;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  /* Thicker than the glass of the bar: the article under it is text too. */
+  background: var(--glass-fill-thick);
+}
+.site-menu-panel .pill {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.site-menu-panel .pill[aria-current] {
+  background: var(--fill3);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+.site-menu-panel .pill:focus-visible {
+  outline-offset: -3px;
+}
+/* The pages of the docs, indented under Docs. */
+.site-menu-group {
+  display: grid;
+  gap: 2px;
+}
+.site-menu-group .pill {
+  padding-left: calc(var(--space-3) + 1.1rem);
+}
+@media (max-width: 720px) {
+  .docs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sidebar,
+  .sitebar-box > .pill {
+    display: none;
+  }
+  .site-menu {
+    display: block;
+  }
+  /* A blur inside a blurred box does not see the page. So the glass of the bar
+     goes on a layer of its own, and the menu that opens from the bar has its own. */
+  .sitebar-box {
+    position: relative;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .sitebar-box::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--glass-fill);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow:
+      var(--glass-edge),
+      var(--glass-shadow);
+  }
+}

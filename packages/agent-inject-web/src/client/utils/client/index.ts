@@ -98,16 +98,24 @@ export async function createInvite(): Promise<string> {
   return (await loadWasm()).createInvite()
 }
 
-/** Dial a ticket's receiver, or wait for the one that an invite's code names. */
-export async function connect(ticket: string): Promise<Connection> {
+/**
+ * Dial a ticket's receiver, or wait for the one that an invite's code names.
+ * `signal` ends the dial, and closes what it opened.
+ */
+export async function connect(ticket: string, signal: AbortSignal): Promise<Connection> {
   const overrides = parseOverrides()
   if ('error' in overrides) throw new Error(overrides.error)
   const wasm = await loadWasm()
+  signal.throwIfAborted()
+  const cancelled = new Promise<void>((resolve) => {
+    signal.addEventListener('abort', () => resolve(), { once: true })
+  })
   const client = await wasm.InjectClient.connect(
     ticket,
     overrides.webrtc,
     overrides.relay,
     overrides.relayUrls,
+    cancelled,
   )
   return {
     dataPath: client.dataPath(),

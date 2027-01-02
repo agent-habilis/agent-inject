@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-scale="ios" style="color-scheme: dark; background: #000">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Dark before the style sheets are there, with the style of <html>: no white page between 2 pages. -->
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <title>{{TITLE}} — agent-inject</title>
+    <meta name="description" content="{{DESCRIPTION}}" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="{{TITLE}} — agent-inject" />
+    <meta property="og:description" content="{{DESCRIPTION}}" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Not in site.css: see there. -->
+    <style>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition { navigation: auto; }
+      }
+    </style>
+    <link rel="stylesheet" href="/visage.css" />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/docs.css" />
+  </head>
+  <body data-titles="rounded">
+    <!-- The build renders each page of src/docs into this (src/server/docs, scripts/build.ts). -->
+    <a class="skip-link btn btn--primary" href="#main">Skip to content</a>
+    <div class="site" id="site-root">{{APP}}</div>
+    <script type="module" src="/docs.js"></script>
+  </body>
+</html>

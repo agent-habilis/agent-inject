@@ -17,8 +17,8 @@ use crate::token::{self, TokenType};
 /// decoder ignores trailing bytes it does not know.
 ///
 /// The secret is a pure bearer capability: whoever holds this string can
-/// write files into the session. The web app puts it in the URL path
-/// (`/app/inject/<ticket>`). The ticket embeds the receiver's live address,
+/// write files into the session. The link has it after the `#`
+/// (`/app/inject#ticket=<ticket>`), which no web server sees. The ticket embeds the receiver's live address,
 /// so it dies when the receiver stops.
 #[derive(Debug, Clone)]
 pub struct InjectTicket {

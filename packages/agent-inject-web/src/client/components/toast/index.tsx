@@ -5,6 +5,8 @@
  */
 import { component, flushSync, signal, untrack } from 'visage-dom'
 
+import { passClicksInFade } from '../../utils/page-fade/index.ts'
+
 type Content = { ok: boolean; title: string }
 
 const content = signal<Content | null>(null)
@@ -56,5 +58,7 @@ export const ToastView = component(function* ToastView() {
     )
   }
   yield this.client(render)
+  // Here as this is the one component that runs on every page.
+  passClicksInFade(this.aborted)
   yield render
 })

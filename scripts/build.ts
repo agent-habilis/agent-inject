@@ -4,9 +4,10 @@
  * each page's script hydrates only its client components.
  *
  * - `dist/index.html`: the landing page, at `/`.
+ * - `dist/docs/index.html`, `dist/docs/<name>/index.html`: the docs.
  * - `dist/app/index.html`: the phone page, for every `/app/*` path.
- * - `dist/home.js`, `dist/app.js` and their chunks, at the root.
- * - `dist/visage.css` (the design system), `site.css` and `app.css`.
+ * - `dist/home.js`, `dist/docs.js`, `dist/app.js` and their chunks, at the root.
+ * - `dist/visage.css` (the design system), `site.css`, `docs.css` and `app.css`.
  * - `dist/wasm/…`: the wasm under a content-addressed name, so a CDN or
  *   browser cannot serve yesterday's build under today's URL. See
  *   `wasm-asset.ts`.
@@ -27,8 +28,10 @@ const STATIC = path.join(WEB, 'src', 'static')
 /** What src/server/render-pages.tsx writes. */
 interface Rendered {
   pages: { home: string; app: string }
-  scripts: { home: string; app: string }
+  scripts: { home: string; app: string; docs: string }
+  docs: { href: string; title: string; description: string; html: string }[]
   chunks: Record<string, string>
+  favicon: string
 }
 
 function isTexts(value: unknown): value is Record<string, string> {
@@ -37,9 +40,11 @@ function isTexts(value: unknown): value is Record<string, string> {
 
 function isRendered(value: unknown): value is Rendered {
   if (typeof value !== 'object' || value === null) return false
-  if (!('pages' in value) || !('scripts' in value) || !('chunks' in value)) return false
-  const { pages, scripts, chunks } = value
-  return isTexts(pages) && isTexts(scripts) && isTexts(chunks) && 'home' in pages && 'app' in pages && 'home' in scripts && 'app' in scripts
+  if (!('pages' in value) || !('scripts' in value) || !('chunks' in value) || !('favicon' in value) || !('docs' in value)) return false
+  const { pages, scripts, chunks, favicon, docs } = value
+  if (!Array.isArray(docs) || !docs.every((doc) => isTexts(doc) && 'href' in doc && 'title' in doc && 'description' in doc && 'html' in doc)) return false
+  if (typeof favicon !== 'string') return false
+  return isTexts(pages) && isTexts(scripts) && isTexts(chunks) && 'home' in pages && 'app' in pages && 'home' in scripts && 'app' in scripts && 'docs' in scripts
 }
 
 /**
@@ -61,6 +66,7 @@ async function rendered(): Promise<Rendered> {
 }
 
 const text = (name: string) => Bun.file(path.join(STATIC, name)).text()
+const vendored = (name: string) => Bun.file(path.join(WEB, 'vendor', 'visage', name)).text()
 
 /**
  * A stylesheet with each `url("/icons/<name>.svg")` inlined as a data URL, as
@@ -98,18 +104,28 @@ export async function buildSite(out: string, { wasm = true }: { wasm?: boolean }
   const asset = await wasmAsset()
   await writeWasmPath(asset)
 
-  const { pages, scripts, chunks } = await rendered()
-  const page = async (name: string, app: string) => (await text(name)).replace('{{APP}}', app)
+  const { pages, scripts, chunks, favicon, docs } = await rendered()
+  const page = async (name: string, app: string) => (await text(name)).replace('{{APP}}', () => app)
+  const attribute = (words: string) => Bun.escapeHTML(words)
+  const docPages = await Promise.all(
+    docs.map(async ({ href, title, description, html }) => {
+      const head = (await text('docs.html')).replaceAll('{{TITLE}}', () => attribute(title)).replaceAll('{{DESCRIPTION}}', () => attribute(description))
+      return [`${href.slice(1)}/index.html`, head.replace('{{APP}}', () => html)] as const
+    }),
+  )
   const files: Record<string, string | Uint8Array> = {
     'index.html': await page('home.html', pages.home),
     'app/index.html': await page('app.html', pages.app),
+    ...Object.fromEntries(docPages),
     'home.js': scripts.home,
+    'docs.js': scripts.docs,
     'app.js': scripts.app,
     ...chunks,
-    'visage.css': await Bun.file(path.join(WEB, 'vendor', 'visage', 'system.css')).text(),
+    'visage.css': (await Promise.all(['system.css', 'site-footer.css'].map(vendored))).join('\n'),
     'site.css': await withIcons('site.css'),
+    'docs.css': await withIcons('docs.css'),
     'app.css': await withIcons('app.css'),
-    'favicon.svg': await text('favicon.svg'),
+    'favicon.svg': favicon,
     [asset.path.slice(1)]: asset.bytes,
     [`${asset.path.slice(1)}.br`]: await brotli(asset.bytes),
     [`${asset.path.slice(1)}.gz`]: Bun.gzipSync(asset.bytes, { level: 9 }),
