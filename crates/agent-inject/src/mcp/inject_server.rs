@@ -120,3 +120,40 @@ impl ServerHandler for InjectServer {
             .with_instructions(INSTRUCTIONS)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{INSTRUCTIONS, InjectServer};
+
+    /// Claude Code cuts the instructions of a server, and the description of each tool, after 4096
+    /// UTF-16 code units, each text by itself. Seen with 2.1.355. The descriptions of parameters
+    /// arrive whole, so this does not count them. The reserve under 4096 is for the next rules.
+    const INSTRUCTIONS_MAX: usize = 3500;
+    const DESCRIPTION_MAX: usize = 4096;
+
+    fn utf16_len(text: &str) -> usize {
+        text.encode_utf16().count()
+    }
+
+    #[test]
+    fn the_instructions_and_the_descriptions_arrive_whole() {
+        let length = utf16_len(INSTRUCTIONS);
+        assert!(
+            length <= INSTRUCTIONS_MAX,
+            "the instructions have {length} of {INSTRUCTIONS_MAX} UTF-16 units. A harness cuts what \
+             is past its limit, and no agent learns those rules: move a rule to the description of \
+             its tool"
+        );
+        let tools = InjectServer::tool_router().list_all();
+        assert!(!tools.is_empty(), "the router has no tools");
+        for tool in tools {
+            let described = utf16_len(tool.description.as_deref().unwrap_or_default());
+            assert!(
+                described <= DESCRIPTION_MAX,
+                "the description of {} has {described} of {DESCRIPTION_MAX} UTF-16 units, and a \
+                 harness cuts what is past that",
+                tool.name
+            );
+        }
+    }
+}
